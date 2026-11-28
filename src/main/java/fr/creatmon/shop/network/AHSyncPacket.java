@@ -1,15 +1,11 @@
 package fr.creatmon.shop.network;
 
 import fr.creatmon.shop.auction.AHListingData;
-import fr.creatmon.shop.auction.AuctionMenu;
-import fr.creatmon.shop.client.AuctionScreen;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.*;
 
@@ -65,18 +61,4 @@ public record AHSyncPacket(List<AHListingData> listings,
         return new AHSyncPacket(listings, inbox, avgs);
     }
 
-    // ── Handler (client-side) ─────────────────────────────────────────
-
-    public static void handle(AHSyncPacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            var mc = Minecraft.getInstance();
-            if (mc.player != null && mc.player.containerMenu instanceof AuctionMenu menu) {
-                menu.updateListings(pkt.listings());
-                menu.updateInbox(pkt.inboxItems());
-                menu.updateAvgPrices(pkt.avgPrices());
-            }
-            if (mc.screen instanceof AuctionScreen screen)
-                screen.onSync();
-        });
-    }
 }

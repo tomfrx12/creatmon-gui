@@ -1,13 +1,10 @@
 package fr.creatmon.shop.network;
 
 import fr.creatmon.shop.chase.ChaseTarget;
-import fr.creatmon.shop.client.ChaseScreen;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.*;
 
@@ -49,14 +46,4 @@ public record ChaseSyncPacket(List<ChaseTarget> targets,
         return new ChaseSyncPacket(targets, completed, remaining);
     }
 
-    public static void handle(ChaseSyncPacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            var mc = Minecraft.getInstance();
-            if (mc.screen instanceof ChaseScreen screen) {
-                screen.onSync(pkt);
-            } else {
-                mc.setScreen(new ChaseScreen(pkt));
-            }
-        });
-    }
 }

@@ -1,13 +1,9 @@
 package fr.creatmon.shop.network;
 
-import fr.creatmon.shop.client.XpTableScreen;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -62,7 +58,4 @@ public record XpTablePacket(List<PokeEntry> pokemon, List<String> pokemonNotes,
         return l;
     }
 
-    public static void handle(XpTablePacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new XpTableScreen(pkt)));
-    }
 }

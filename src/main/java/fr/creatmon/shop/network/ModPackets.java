@@ -1,9 +1,12 @@
 package fr.creatmon.shop.network;
 
 import fr.creatmon.shop.CreatmonShop;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 @EventBusSubscriber(modid = CreatmonShop.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
@@ -21,26 +24,48 @@ public class ModPackets {
         registrar.playToServer(AHCancelPacket.TYPE, AHCancelPacket.CODEC, AHCancelPacket::handle);
         registrar.playToServer(AHClaimPacket.TYPE,  AHClaimPacket.CODEC,  AHClaimPacket::handle);
         // Auction House — server → client
-        registrar.playToClient(AHSyncPacket.TYPE,   AHSyncPacket.CODEC,   AHSyncPacket::handle);
+        registrar.playToClient(AHSyncPacket.TYPE,   AHSyncPacket.CODEC,   clientHandler("handleAHSync",        AHSyncPacket.class));
         // Tableau de chasse — server → client
-        registrar.playToClient(ChaseSyncPacket.TYPE,   ChaseSyncPacket.CODEC,   ChaseSyncPacket::handle);
+        registrar.playToClient(ChaseSyncPacket.TYPE,   ChaseSyncPacket.CODEC,   clientHandler("handleChaseSync",  ChaseSyncPacket.class));
         // Atelier Create — server → client
-        registrar.playToClient(CraftSyncPacket.TYPE,   CraftSyncPacket.CODEC,   CraftSyncPacket::handle);
+        registrar.playToClient(CraftSyncPacket.TYPE,   CraftSyncPacket.CODEC,   clientHandler("handleCraftSync",  CraftSyncPacket.class));
         // Balance HUD — server → client
-        registrar.playToClient(BalanceSyncPacket.TYPE, BalanceSyncPacket.CODEC, BalanceSyncPacket::handle);
+        registrar.playToClient(BalanceSyncPacket.TYPE, BalanceSyncPacket.CODEC, clientHandler("handleBalanceSync", BalanceSyncPacket.class));
         // LootBox — server → client
-        registrar.playToClient(LootBoxOpenPacket.TYPE,    LootBoxOpenPacket.CODEC,    LootBoxOpenPacket::handle);
-        registrar.playToClient(LootBoxResultPacket.TYPE,  LootBoxResultPacket.CODEC,  LootBoxResultPacket::handle);
-        registrar.playToClient(ItemBoxResultPacket.TYPE,  ItemBoxResultPacket.CODEC,  ItemBoxResultPacket::handle);
+        registrar.playToClient(LootBoxOpenPacket.TYPE,    LootBoxOpenPacket.CODEC,    clientHandler("handleLootBoxOpen",   LootBoxOpenPacket.class));
+        registrar.playToClient(LootBoxResultPacket.TYPE,  LootBoxResultPacket.CODEC,  clientHandler("handleLootBoxResult", LootBoxResultPacket.class));
+        registrar.playToClient(ItemBoxResultPacket.TYPE,  ItemBoxResultPacket.CODEC,  clientHandler("handleItemBoxResult", ItemBoxResultPacket.class));
         // Menu joueur
-        registrar.playToClient(MenuSyncPacket.TYPE, MenuSyncPacket.CODEC, MenuSyncPacket::handle);
+        registrar.playToClient(MenuSyncPacket.TYPE, MenuSyncPacket.CODEC, clientHandler("handleMenuSync", MenuSyncPacket.class));
         // Tableau des valeurs d XP
         registrar.playToServer(XpTableRequestPacket.TYPE, XpTableRequestPacket.CODEC, XpTableRequestPacket::handle);
-        registrar.playToClient(XpTablePacket.TYPE,        XpTablePacket.CODEC,        XpTablePacket::handle);
+        registrar.playToClient(XpTablePacket.TYPE,        XpTablePacket.CODEC,        clientHandler("handleXpTable",  XpTablePacket.class));
         // Pass de progression
-        registrar.playToClient(PassSyncPacket.TYPE,  PassSyncPacket.CODEC,  PassSyncPacket::handle);
+        registrar.playToClient(PassSyncPacket.TYPE,  PassSyncPacket.CODEC,  clientHandler("handlePassSync",  PassSyncPacket.class));
         registrar.playToServer(PassClaimPacket.TYPE, PassClaimPacket.CODEC, PassClaimPacket::handle);
         // LootBox — client → server
         registrar.playToServer(LootBoxClaimPacket.TYPE,   LootBoxClaimPacket.CODEC,   LootBoxClaimPacket::handle);
+        // Warps
+        registrar.playToClient(WarpSyncPacket.TYPE,       WarpSyncPacket.CODEC,       clientHandler("handleWarpSync",  WarpSyncPacket.class));
+        registrar.playToServer(WarpTeleportPacket.TYPE,   WarpTeleportPacket.CODEC,   WarpTeleportPacket::handle);
+        // Stats joueur
+        registrar.playToClient(StatsSyncPacket.TYPE,      StatsSyncPacket.CODEC,      clientHandler("handleStatsSync", StatsSyncPacket.class));
+        // Demande de resync depuis le client (ouverture menu pause, etc.)
+        registrar.playToServer(SyncRequestPacket.TYPE, SyncRequestPacket.CODEC, SyncRequestPacket::handle);
+    }
+
+    // Crée un handler client via réflexion : le nom de classe est une String,
+    // donc aucune référence compile-time à ClientPacketHandlers dans le bytecode de ModPackets.
+    // La classe n'est chargée qu'à l'appel (côté client), jamais à l'enregistrement.
+    private static <T extends CustomPacketPayload> IPayloadHandler<T> clientHandler(String method, Class<T> type) {
+        return (pkt, ctx) -> {
+            try {
+                Class.forName("fr.creatmon.shop.client.ClientPacketHandlers")
+                     .getMethod(method, type, IPayloadContext.class)
+                     .invoke(null, pkt, ctx);
+            } catch (Exception e) {
+                throw new RuntimeException("clientHandler " + method, e);
+            }
+        };
     }
 }

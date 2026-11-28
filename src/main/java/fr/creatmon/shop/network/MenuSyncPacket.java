@@ -1,13 +1,9 @@
 package fr.creatmon.shop.network;
 
-import fr.creatmon.shop.client.MenuScreen;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -51,7 +47,4 @@ public record MenuSyncPacket(String grade, int prestige, long playSeconds,
         return l;
     }
 
-    public static void handle(MenuSyncPacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new MenuScreen(pkt)));
-    }
 }

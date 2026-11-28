@@ -24,3 +24,5 @@ license = "MIT"
 # XP du pass pour les machines Create (ignoré si Create est absent)
 [[mixins]]
     config = "creatmon_gui.mixins.json"
+[[mixins]]
+    config = "creatmon_gui_client.mixins.json"

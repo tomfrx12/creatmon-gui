@@ -1,13 +1,10 @@
 package fr.creatmon.shop.network;
 
-import fr.creatmon.shop.client.PassScreen;
 import fr.creatmon.shop.pass.PassConfig;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.*;
 
@@ -78,12 +75,4 @@ public record PassSyncPacket(List<TrackState> tracks, boolean open, String focus
         return tracks;
     }
 
-    public static void handle(PassSyncPacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            var mc = Minecraft.getInstance();
-            if (mc.screen instanceof PassScreen screen) screen.onSync(pkt);
-            else if (mc.screen instanceof fr.creatmon.shop.client.MenuScreen menu && !pkt.open()) menu.onPassSync(pkt.tracks());
-            else if (pkt.open()) mc.setScreen(new PassScreen(pkt));
-        });
-    }
 }

@@ -1,13 +1,10 @@
 package fr.creatmon.shop.network;
 
 import fr.creatmon.shop.craft.CraftTarget;
-import fr.creatmon.shop.client.CraftScreen;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.*;
 
@@ -51,14 +48,4 @@ public record CraftSyncPacket(List<CraftTarget> targets,
         return new CraftSyncPacket(targets, completed, remaining);
     }
 
-    public static void handle(CraftSyncPacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            var mc = Minecraft.getInstance();
-            if (mc.screen instanceof CraftScreen screen) {
-                screen.onSync(pkt);
-            } else {
-                mc.setScreen(new CraftScreen(pkt));
-            }
-        });
-    }
 }
