@@ -1,254 +1,115 @@
 package fr.creatmon.shop.client;
 
 import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 
 import java.net.URI;
-import java.util.ArrayList;
-import java.util.List;
 
 public class CustomPauseScreen extends Screen {
 
-    // ── URLs serveur (à personnaliser) ────────────────────────────────
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("CustomPauseScreen");
+
     private static final String URL_SITE    = "https://creatmon.fr";
     private static final String URL_WIKI    = "https://wiki.creatmon.fr";
     private static final String URL_DISCORD = "https://discord.gg/creatmon";
-    private static final String SERVER_NAME = "Votre Serveur";
 
-    // ── Palette ───────────────────────────────────────────────────────
-    private static final int PANEL_BG   = 0xCC0A1120;
-    private static final int BORDER     = 0xFF1A6B8A;
-    private static final int TEXT_WHITE = 0xFFEEEEEE;
-    private static final int TEXT_GOLD  = 0xFFFFD700;
-    private static final int TEXT_BLUE  = 0xFF4499DD;
-    private static final int TEXT_GRAY  = 0xFF778899;
+    // Palette commune (même que MenuScreen)
+    private static final int BG       = 0xFF0E1626;
+    private static final int CELL     = 0xFF152235;
+    private static final int GOLD     = 0xFFD49E2A;
+    private static final int GOLD_DIM = 0xFF7A5A18;
+    private static final int WHITE    = 0xFFFFFFFF;
 
-    // ── Layout ────────────────────────────────────────────────────────
-    private static final int PANEL_W   = 160;
-    private static final int PANEL_MRG = 150;
+    // Panel
+    private static final int PW = 220, PH = 148;
+    private static final int BTN_W = 196, BTN_H = 22, BTN_GAP = 5;
+    private static final int SMALL_W = (BTN_W - 2 * BTN_GAP) / 3;
 
-    private static final int BTN_W     = 200;
-    private static final int BTN_H     = 20;
-    private static final int BTN_GAP   = 4;
+    private static final String[] LINK_LABELS = {"SITE", "WIKI", "DISCORD"};
+    private static final String[] LINK_URLS   = {URL_SITE, URL_WIKI, URL_DISCORD};
 
     public CustomPauseScreen() {
         super(Component.literal("Pause"));
+        LOGGER.info(">>> CustomPauseScreen instantiated (new version) <<<");
     }
 
-    @Override
-    protected void init() {
-        int cx    = width / 2;
-        int btnX  = cx - BTN_W / 2;
-        // Centre vertical : on vise le milieu moins la moitié de la hauteur totale des boutons
-        // 4 lignes + 3 gaps + titre
-        int totalH = 20 + BTN_GAP + BTN_H + BTN_GAP + BTN_H + BTN_GAP + BTN_H + BTN_GAP + BTN_H;
-        int startY = (height - totalH) / 2;
+    private int px() { return (width  - PW) / 2; }
+    private int py() { return (height - PH) / 2; }
 
-        // Titre : pas un bouton, juste du texte rendu dans render()
-        int y = startY + 20 + BTN_GAP;
-
-        // Retour au jeu
-        addRenderableWidget(Button.builder(
-            Component.literal("Retour au jeu"),
-            b -> onClose()
-        ).bounds(btnX, y, BTN_W, BTN_H).build());
-        y += BTN_H + BTN_GAP;
-
-        // Site | Wiki | Discord (3 boutons côte à côte)
-        int smallW = (BTN_W - 2 * BTN_GAP) / 3;
-        addRenderableWidget(Button.builder(
-            Component.literal("Site"),
-            b -> Util.getPlatform().openUri(URI.create(URL_SITE))
-        ).bounds(btnX, y, smallW, BTN_H).build());
-
-        addRenderableWidget(Button.builder(
-            Component.literal("Wiki"),
-            b -> Util.getPlatform().openUri(URI.create(URL_WIKI))
-        ).bounds(btnX + smallW + BTN_GAP, y, smallW, BTN_H).build());
-
-        addRenderableWidget(Button.builder(
-            Component.literal("Discord"),
-            b -> Util.getPlatform().openUri(URI.create(URL_DISCORD))
-        ).bounds(btnX + 2 * (smallW + BTN_GAP), y, smallW, BTN_H).build());
-        y += BTN_H + BTN_GAP;
-
-        // Options
-        addRenderableWidget(Button.builder(
-            Component.literal("Options"),
-            b -> openOptions()
-        ).bounds(btnX, y, BTN_W, BTN_H).build());
-        y += BTN_H + BTN_GAP;
-
-        // Quitter le jeu
-        addRenderableWidget(Button.builder(
-            Component.literal("Quitter le jeu"),
-            b -> minecraft.disconnect()
-        ).bounds(btnX, y, BTN_W, BTN_H).build());
-    }
-
-    // Empêche le parent de redessiner son overlay sombre par-dessus nos panneaux
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        g.fill(0, 0, width, height, 0x60000000);
+        g.fill(0, 0, width, height, 0xFFFF0000); // DIAGNOSTIC
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        // 1. Notre fond (via renderBackground overridé)
         renderBackground(g, mx, my, pt);
+        int x = px(), y = py();
 
-        // 2. Panneaux latéraux
-        drawLeft(g);
-        drawRight(g);
+        // Fond + bordure dorée
+        g.fill(x, y, x + PW, y + PH, BG);
+        border(g, x, y, PW, PH, GOLD);
+        // Accents de coins
+        int d = 3;
+        g.fill(x+2,    y+2,    x+2+d,  y+2+d,  GOLD);
+        g.fill(x+PW-2-d, y+2,  x+PW-2, y+2+d,  GOLD);
+        g.fill(x+2,    y+PH-2-d, x+2+d,  y+PH-2, GOLD);
+        g.fill(x+PW-2-d, y+PH-2-d, x+PW-2, y+PH-2, GOLD);
 
-        // 3. Titre + boutons
-        int totalH = 20 + BTN_GAP + BTN_H + BTN_GAP + BTN_H + BTN_GAP + BTN_H + BTN_GAP + BTN_H;
-        int titleY = (height - totalH) / 2;
-        g.drawCenteredString(font, SERVER_NAME, width / 2, titleY + 4, TEXT_GRAY);
+        // Titre
+        String title = "CREATMON";
+        g.drawString(font, title, x + PW/2 - font.width(title)/2, y + 9, GOLD, false);
+        g.fill(x, y + 24, x + PW, y + 25, GOLD_DIM);
 
-        // super.render() dessine les boutons mais appelle aussi renderBackground
-        // → comme on l'a overridé, il ne rajoute pas d'overlay parasite
+        // Boutons
+        int bx = x + (PW - BTN_W) / 2;
+        int row0 = y + 32;
+        int row1 = row0 + BTN_H + BTN_GAP;
+        int row2 = row1 + BTN_H + BTN_GAP;
+        int row3 = row2 + BTN_H + BTN_GAP;
+
+        btn(g, mx, my, bx, row0, BTN_W, BTN_H, "RETOUR AU JEU");
+        for (int i = 0; i < 3; i++)
+            btn(g, mx, my, bx + i * (SMALL_W + BTN_GAP), row1, SMALL_W, BTN_H, LINK_LABELS[i]);
+        btn(g, mx, my, bx, row2, BTN_W, BTN_H, "OPTIONS");
+        btn(g, mx, my, bx, row3, BTN_W, BTN_H, "QUITTER LE JEU");
+
         super.render(g, mx, my, pt);
     }
 
-    // ── Panneau gauche : profil joueur ────────────────────────────────
-
-    private void drawLeft(GuiGraphics g) {
-        int px = PANEL_MRG;
-        int py = height / 6;
-        int pw = PANEL_W;
-        int ph = height - py * 2;
-        panel(g, px, py, pw, ph);
-
-        int cx   = px + pw / 2;
-        int curY = py + 16;
-
-        // Face du joueur (32×32)
-        int face = 32;
-        int fx   = cx - face / 2;
-        try {
-            var skin = minecraft.getSkinManager().getInsecureSkin(minecraft.player.getGameProfile());
-            // UV(32,32) taille 32×32 dans 256×256 = pixel(8,8) taille 8×8 dans 64×64, rendu 32×32
-            g.blit(skin.texture(), fx, curY, 32, 32, 32, 32);
-        } catch (Throwable ignored) {
-            g.fill(fx, curY, fx + face, curY + face, 0xFF334455);
-        }
-        curY += face + 8;
-
-        // Pseudo
-        g.drawCenteredString(font, minecraft.player.getName().getString(), cx, curY, TEXT_BLUE);
-        curY += 12;
-
-        // Niveau
-        g.drawCenteredString(font, "Niveau " + ClientLevel.value, cx, curY, TEXT_WHITE);
-        curY += 12;
-
-        // Balance
-        String bal = ClientBalance.initialized
-            ? formatBalance(ClientBalance.value) + " €" : "--- €";
-        g.drawCenteredString(font, bal, cx, curY, TEXT_GOLD);
+    private void btn(GuiGraphics g, int mx, int my, int x, int y, int w, int h, String label) {
+        boolean hov = inside(mx, my, x, y, w, h);
+        g.fill(x, y, x + w, y + h, hov ? 0xFF22324A : CELL);
+        border(g, x, y, w, h, hov ? GOLD : GOLD_DIM);
+        g.drawString(font, label, x + w/2 - font.width(label)/2, y + (h - 8)/2, WHITE, false);
     }
 
-    // ── Panneau droit : équipe Pokémon ────────────────────────────────
+    @Override
+    public boolean mouseClicked(double mx, double my, int btn) {
+        if (btn != 0) return super.mouseClicked(mx, my, btn);
+        int x = px(), y = py();
+        int bx = x + (PW - BTN_W) / 2;
+        int row0 = y + 32;
+        int row1 = row0 + BTN_H + BTN_GAP;
+        int row2 = row1 + BTN_H + BTN_GAP;
+        int row3 = row2 + BTN_H + BTN_GAP;
 
-    private void drawRight(GuiGraphics g) {
-        int px = width - PANEL_MRG - PANEL_W;
-        int py = height / 6;
-        int pw = PANEL_W;
-        int ph = height - py * 2;
-        panel(g, px, py, pw, ph);
-
-        int cx   = px + pw / 2;
-        int curY = py + 8;
-
-        // Header
-        g.fill(px + 1, curY, px + pw - 1, curY + 16, 0x44FFFFFF);
-        g.drawCenteredString(font, "Équipe Pokémon", cx, curY + 4, TEXT_WHITE);
-        // Ligne accent sous le header
-        g.fill(px + 1, curY + 16, px + pw - 1, curY + 18, BORDER);
-        curY += 22;
-
-        List<PokeEntry> team = readTeam();
-        if (team.isEmpty()) {
-            g.drawCenteredString(font, "—", cx, curY + 10, TEXT_GRAY);
-        } else {
-            int rowH = (ph - 30) / 6; // répartit équitablement les 6 slots
-            for (PokeEntry e : team) {
-                pokeRow(g, px + 6, curY, pw - 12, e);
-                curY += rowH;
+        if (inside(mx, my, bx, row0, BTN_W, BTN_H)) { click(); onClose(); return true; }
+        for (int i = 0; i < 3; i++) {
+            if (inside(mx, my, bx + i*(SMALL_W+BTN_GAP), row1, SMALL_W, BTN_H)) {
+                click(); Util.getPlatform().openUri(URI.create(LINK_URLS[i])); return true;
             }
         }
-    }
-
-    private void pokeRow(GuiGraphics g, int x, int y, int w, PokeEntry e) {
-        // Nom (gauche) + Nv. (droite)
-        g.drawString(font, e.name(), x, y + 1, TEXT_WHITE, false);
-        String lvl = "Nv." + e.level();
-        g.drawString(font, lvl, x + w - font.width(lvl), y + 1, TEXT_GRAY, false);
-
-        // Barre HP
-        int bY = y + 12, bH = 3;
-        g.fill(x, bY, x + w, bY + bH, 0xFF1A2A1A);
-        int filled = Math.max(1, (int)((w - 2) * e.hpPct()));
-        int col = e.hpPct() > 0.5f ? 0xFF44DD55 : e.hpPct() > 0.25f ? 0xFFDDBB00 : 0xFFDD3333;
-        g.fill(x + 1, bY + 1, x + 1 + filled, bY + bH - 1, col);
-    }
-
-    // ── Cobblemon team (lazy) ─────────────────────────────────────────
-
-    record PokeEntry(String name, int level, float hpPct) {}
-
-    private List<PokeEntry> readTeam() {
-        List<PokeEntry> out = new ArrayList<>();
-        try {
-            Class<?> cls      = Class.forName("com.cobblemon.mod.common.Cobblemon");
-            Object   instance = cls.getField("INSTANCE").get(null);
-            Object   storage  = instance.getClass().getMethod("getStorage").invoke(instance);
-            Object   party    = storage.getClass().getMethod("getParty").invoke(storage);
-            @SuppressWarnings("unchecked")
-            java.util.List<Object> list =
-                (java.util.List<Object>) party.getClass().getMethod("toGappyList").invoke(party);
-            for (Object poke : list) {
-                if (poke == null) continue;
-                Object comp = poke.getClass().getMethod("getDisplayName").invoke(poke);
-                String name = (String) comp.getClass().getMethod("getString").invoke(comp);
-                int    lvl  = (int)   poke.getClass().getMethod("getLevel").invoke(poke);
-                int    hp   = (int)   poke.getClass().getMethod("getHp").invoke(poke);
-                int    max  = (int)   poke.getClass().getMethod("getMaxHp").invoke(poke);
-                out.add(new PokeEntry(name, lvl, max > 0 ? (float) hp / max : 1f));
-                if (out.size() >= 6) break;
-            }
-        } catch (Throwable ignored) {}
-        return out;
-    }
-
-    // ── Helpers ───────────────────────────────────────────────────────
-
-    private void panel(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x,         y,         x + w,     y + h,     PANEL_BG);
-        g.fill(x,         y,         x + w,     y + 1,     BORDER);
-        g.fill(x,         y + h - 1, x + w,     y + h,     BORDER);
-        g.fill(x,         y,         x + 1,     y + h,     BORDER);
-        g.fill(x + w - 1, y,         x + w,     y + h,     BORDER);
-    }
-
-    private static String formatBalance(int n) {
-        String s = Integer.toString(n);
-        var sb   = new StringBuilder();
-        int off  = s.length() % 3;
-        for (int i = 0; i < s.length(); i++) {
-            if (i > 0 && (i - off) % 3 == 0) sb.append(' ');
-            sb.append(s.charAt(i));
-        }
-        return sb.toString();
+        if (inside(mx, my, bx, row2, BTN_W, BTN_H)) { click(); openOptions(); return true; }
+        if (inside(mx, my, bx, row3, BTN_W, BTN_H)) { click(); minecraft.disconnect(); return true; }
+        return super.mouseClicked(mx, my, btn);
     }
 
     private void openOptions() {
-        // OptionsScreen a été déplacé dans un sous-package en 1.21.1 — on le cherche dynamiquement
         for (String cls : new String[]{
             "net.minecraft.client.gui.screens.OptionsScreen",
             "net.minecraft.client.gui.screens.options.OptionsScreen"
@@ -263,11 +124,20 @@ public class CustomPauseScreen extends Screen {
         }
     }
 
+    private void click() {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+    }
+
+    private static void border(GuiGraphics g, int x, int y, int w, int h, int c) {
+        g.fill(x, y, x+w, y+1, c);   g.fill(x, y+h-1, x+w, y+h, c);
+        g.fill(x, y, x+1, y+h, c);   g.fill(x+w-1, y, x+w, y+h, c);
+    }
+
+    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x+w && my >= y && my < y+h;
+    }
+
     @Override public boolean isPauseScreen()    { return true; }
     @Override public boolean shouldCloseOnEsc() { return true; }
-
-    @Override
-    public void onClose() {
-        minecraft.setScreen(null);
-    }
+    @Override public void onClose() { minecraft.setScreen(null); }
 }

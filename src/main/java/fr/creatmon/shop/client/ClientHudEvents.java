@@ -9,7 +9,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
@@ -20,16 +19,17 @@ public class ClientHudEvents {
     private static final int BORDER   = 0xFF1A6B8A;
     private static final int CHIP_BG  = 0xBB0A1120;
 
-    // ── Bounds du bouton Spawn (calculés à chaque frame) ─────────────
-    private static int spawnX, spawnY, spawnW, spawnH;
-
     // ─────────────────────────────────────────────────────────────────
     // INTERCEPTION DU MENU PAUSE → CustomPauseScreen
     // ─────────────────────────────────────────────────────────────────
 
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ClientHudEvents");
+
     @SubscribeEvent
     public static void onScreenOpen(ScreenEvent.Opening event) {
+        LOGGER.info(">>> ScreenEvent.Opening: {}", event.getScreen() == null ? "null" : event.getScreen().getClass().getName());
         if (event.getScreen() instanceof PauseScreen) {
+            LOGGER.info(">>> Replacing PauseScreen with CustomPauseScreen");
             event.setNewScreen(new CustomPauseScreen());
         }
     }
@@ -48,38 +48,37 @@ public class ClientHudEvents {
     }
 
     private static void drawHud(GuiGraphics g, Minecraft mc, int sw, int sh) {
-        Font font   = mc.font;
+        Font font     = mc.font;
         LocalPlayer p = mc.player;
-        int barH    = 18;
-        int barY    = 2;
+        int barH      = 18;
+        int barY      = 2;
+        int gap       = 2;
 
-        String name   = p.getName().getString();
-        String lvlStr = "★ Nv." + ClientLevel.value;
-        String bal    = ClientBalance.initialized ? formatBalance(ClientBalance.value) + " €" : "--- €";
-        String balStr = "● " + bal;
-        String spawn  = "◆ Spawn";
+        String name       = p.getName().getString();
+        String cobbleLvl  = "★ Dresseur Nv." + ClientTracks.level("cobblemon");
+        String createLvl  = "⚙ Ingénieur Nv." + ClientTracks.level("create");
+        String bal        = ClientBalance.initialized ? formatBalance(ClientBalance.value) + " €" : "--- €";
+        String balStr     = "● " + bal;
+        String locStr     = "◎ " + dimName(mc);
 
-        // Largeurs des chips principaux
-        int wName  = font.width("■ " + name) + 12;
-        int wLvl   = font.width(lvlStr) + 12;
-        int wBal   = font.width(balStr) + 12;
-        int wSpawn = font.width(spawn) + 12;
-        int gap    = 2;
-        int totalMain = wName + wLvl + wBal + wSpawn + gap * 3;
+        int wName   = font.width("■ " + name) + 12;
+        int wCobble = font.width(cobbleLvl) + 12;
+        int wCreate = font.width(createLvl) + 12;
+        int wBal    = font.width(balStr) + 12;
+        int wLoc    = font.width(locStr) + 12;
+        int totalMain = wName + wCobble + wCreate + wBal + wLoc + gap * 4;
 
-        // Position centrée
-        int startX = (sw - totalMain) / 2;
-        int curX   = startX;
+        int curX = (sw - totalMain) / 2;
 
         curX = chip(g, font, curX, barY, barH, "■ " + name, 0xFF5588CC, CHIP_BG);
         curX += gap;
-        curX = chip(g, font, curX, barY, barH, lvlStr, 0xFFFFD700, CHIP_BG);
+        curX = chip(g, font, curX, barY, barH, cobbleLvl, 0xFFFFD700, CHIP_BG);
+        curX += gap;
+        curX = chip(g, font, curX, barY, barH, createLvl, 0xFFFF9933, CHIP_BG);
         curX += gap;
         curX = chip(g, font, curX, barY, barH, balStr, 0xFF44CCBB, CHIP_BG);
         curX += gap;
-
-        spawnX = curX; spawnY = barY; spawnW = wSpawn; spawnH = barH;
-        chip(g, font, curX, barY, barH, spawn, 0xFFDD5544, 0xFF3A1510);
+        chip(g, font, curX, barY, barH, locStr, 0xFFAABBCC, CHIP_BG);
 
         // ── Droite : météo + heure ────────────────────────────────────
         long time  = mc.level.getDayTime() % 24000L;
@@ -99,22 +98,17 @@ public class ClientHudEvents {
         chip(g, font, rx, barY, barH, weather, wColor, CHIP_BG);
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // CLIC BOUTON SPAWN
-    // ─────────────────────────────────────────────────────────────────
-
-    @SubscribeEvent
-    public static void onMouseClick(InputEvent.MouseButton.Pre event) {
-        if (event.getButton() != 0 || event.getAction() != 1) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || mc.player == null) return;
-        double scale = mc.getWindow().getGuiScale();
-        int mx = (int)(mc.mouseHandler.xpos() / scale);
-        int my = (int)(mc.mouseHandler.ypos() / scale);
-        if (mx >= spawnX && mx < spawnX + spawnW && my >= spawnY && my < spawnY + spawnH) {
-            mc.player.connection.sendCommand("spawn");
-            event.setCanceled(true);
-        }
+    private static String dimName(Minecraft mc) {
+        String path = mc.level.dimension().location().getPath();
+        return switch (path) {
+            case "overworld"  -> "Overworld";
+            case "the_nether" -> "Nether";
+            case "the_end"    -> "The End";
+            case "island"     -> "Île";
+            case "resource"   -> "Ressources";
+            case "spawn"      -> "Hub";
+            default           -> path.replace('_', ' ');
+        };
     }
 
     // ─────────────────────────────────────────────────────────────────
