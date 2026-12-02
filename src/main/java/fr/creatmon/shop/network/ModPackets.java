@@ -1,6 +1,7 @@
 package fr.creatmon.shop.network;
 
 import fr.creatmon.shop.CreatmonShop;
+import fr.creatmon.shop.island.IslandEvents;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -52,6 +53,17 @@ public class ModPackets {
         registrar.playToClient(StatsSyncPacket.TYPE,      StatsSyncPacket.CODEC,      clientHandler("handleStatsSync", StatsSyncPacket.class));
         // Demande de resync depuis le client (ouverture menu pause, etc.)
         registrar.playToServer(SyncRequestPacket.TYPE, SyncRequestPacket.CODEC, SyncRequestPacket::handle);
+        // Menu île — server → client
+        registrar.playToClient(IslandOpenPacket.TYPE,        IslandOpenPacket.CODEC,        clientHandler("handleIslandOpen",    IslandOpenPacket.class));
+        registrar.playToClient(IslandUpgradeDataPacket.TYPE, IslandUpgradeDataPacket.CODEC, clientHandler("handleIslandUpgrade", IslandUpgradeDataPacket.class));
+        registrar.playToClient(IslandPermsDataPacket.TYPE,   IslandPermsDataPacket.CODEC,   clientHandler("handleIslandPerms",   IslandPermsDataPacket.class));
+        registrar.playToClient(IslandPlayersPacket.TYPE,     IslandPlayersPacket.CODEC,     clientHandler("handleIslandPlayers", IslandPlayersPacket.class));
+        // Menu île — client → server
+        registrar.playToServer(IslandUpgradeActionPacket.TYPE,     IslandUpgradeActionPacket.CODEC,     (pkt, ctx) -> { /* TODO */ });
+        registrar.playToServer(IslandPermsTogglePacket.TYPE,        IslandPermsTogglePacket.CODEC,        (pkt, ctx) -> { /* TODO */ });
+        registrar.playToServer(IslandPlayerPermsRequestPacket.TYPE, IslandPlayerPermsRequestPacket.CODEC, IslandEvents::handlePlayerPermsRequest);
+        registrar.playToServer(IslandPlayerPermsTogglePacket.TYPE,  IslandPlayerPermsTogglePacket.CODEC,  (pkt, ctx) -> { /* TODO */ });
+        registrar.playToClient(IslandPlayerPermsPacket.TYPE,        IslandPlayerPermsPacket.CODEC,        clientHandler("handleIslandPlayerPerms", IslandPlayerPermsPacket.class));
     }
 
     // Crée un handler client via réflexion : le nom de classe est une String,

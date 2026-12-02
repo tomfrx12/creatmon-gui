@@ -110,4 +110,24 @@ public class ClientPacketHandlers {
         ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new StatsScreen(pkt)));
     }
 
+    public static void handleIslandOpen(IslandOpenPacket pkt, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new IslandScreen()));
+    }
+
+    public static void handleIslandUpgrade(IslandUpgradeDataPacket pkt, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new IslandUpgradeScreen(pkt)));
+    }
+
+    public static void handleIslandPerms(IslandPermsDataPacket pkt, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new IslandPermsScreen(pkt)));
+    }
+
+    public static void handleIslandPlayerPerms(IslandPlayerPermsPacket pkt, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new IslandPlayerPermsScreen(pkt)));
+    }
+
+    public static void handleIslandPlayers(IslandPlayersPacket pkt, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new IslandPlayersScreen(pkt.names())));
+    }
+
 }
