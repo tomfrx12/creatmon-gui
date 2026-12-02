@@ -1,0 +1,124 @@
+package fr.creatmon.shop.island;
+
+import fr.creatmon.shop.CreatmonShop;
+import fr.creatmon.shop.network.IslandOpenPacket;
+import fr.creatmon.shop.network.IslandPermsDataPacket;
+import fr.creatmon.shop.network.IslandPlayerPermsPacket;
+import fr.creatmon.shop.network.IslandPlayerPermsRequestPacket;
+import fr.creatmon.shop.network.IslandPlayersPacket;
+import fr.creatmon.shop.network.IslandUpgradeDataPacket;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.List;
+
+@EventBusSubscriber(modid = CreatmonShop.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
+public class IslandEvents {
+
+    @SubscribeEvent
+    public static void onServerStarting(ServerStartingEvent event) {
+        IslandUpgradeConfig.load();
+    }
+
+    // Construit la liste d'entrées pour le packet à partir de la config JSON.
+    // currentLevel = 0 partout tant que le système de données île n'est pas implémenté.
+    private static List<IslandUpgradeDataPacket.UpgradeEntry> buildUpgrades(int playerBalance) {
+        return IslandUpgradeConfig.get().stream().map(d -> {
+            int level = 0; // TODO: récupérer le niveau réel depuis les données de l'île
+            int cost  = d.costFor(level);
+            return new IslandUpgradeDataPacket.UpgradeEntry(
+                d.id(), d.name(), d.icon(), level, d.maxLevel(), cost, playerBalance >= cost);
+        }).toList();
+    }
+
+    // Placeholder permissions — replace with real data once the permission system is implemented
+    private static List<IslandPermsDataPacket.PermEntry> buildPerms() {
+        return List.of(
+            new IslandPermsDataPacket.PermEntry("build",    "Construire",        false, true),
+            new IslandPermsDataPacket.PermEntry("break",    "Détruire",          false, true),
+            new IslandPermsDataPacket.PermEntry("chests",   "Coffres",           false, true),
+            new IslandPermsDataPacket.PermEntry("furnace",  "Fours & crafting",  false, true),
+            new IslandPermsDataPacket.PermEntry("mobs",     "Tuer des mobs",     false, false),
+            new IslandPermsDataPacket.PermEntry("levers",   "Leviers & Portes",  true,  true),
+            new IslandPermsDataPacket.PermEntry("create",   "Machines Create",   false, false)
+        );
+    }
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(
+            Commands.literal("is")
+
+                .then(Commands.literal("menu")
+                    .executes(ctx -> {
+                        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                        PacketDistributor.sendToPlayer(player, new IslandOpenPacket());
+                        return 1;
+                    }))
+
+                .then(Commands.literal("upgrade")
+                    .executes(ctx -> sendUpgrade(ctx.getSource())))
+                .then(Commands.literal("up")
+                    .executes(ctx -> sendUpgrade(ctx.getSource())))
+
+                .then(Commands.literal("permissions")
+                    .executes(ctx -> sendPerms(ctx.getSource())))
+                .then(Commands.literal("perms")
+                    .executes(ctx -> sendPerms(ctx.getSource())))
+
+                .then(Commands.literal("joueurs")
+                    .executes(ctx -> {
+                        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                        List<String> names = ctx.getSource().getServer()
+                            .getPlayerList().getPlayers().stream()
+                            .map(p -> p.getName().getString())
+                            .filter(n -> !n.equals(player.getName().getString()))
+                            .toList();
+                        PacketDistributor.sendToPlayer(player, new IslandPlayersPacket(names));
+                        return 1;
+                    }))
+        );
+    }
+
+    private static int sendUpgrade(CommandSourceStack ctx) {
+        if (!(ctx.getEntity() instanceof ServerPlayer player)) return 0;
+        // TODO: pull real balance + upgrade levels from the island data system
+        int balance = 10000; // TODO: récupérer la balance réelle du joueur
+        PacketDistributor.sendToPlayer(player, new IslandUpgradeDataPacket(balance, buildUpgrades(balance)));
+        return 1;
+    }
+
+    private static int sendPerms(CommandSourceStack ctx) {
+        if (!(ctx.getEntity() instanceof ServerPlayer player)) return 0;
+        List<String> names = ctx.getServer()
+            .getPlayerList().getPlayers().stream()
+            .map(p -> p.getName().getString())
+            .filter(n -> !n.equals(player.getName().getString()))
+            .toList();
+        // TODO: pull real permission state from the island data system
+        PacketDistributor.sendToPlayer(player, new IslandPermsDataPacket(names, buildPerms()));
+        return 1;
+    }
+
+    public static void handlePlayerPermsRequest(IslandPlayerPermsRequestPacket pkt, net.neoforged.neoforge.network.handling.IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            if (!(ctx.player() instanceof ServerPlayer player)) return;
+            List<String> names = player.getServer()
+                .getPlayerList().getPlayers().stream()
+                .map(p -> p.getName().getString())
+                .filter(n -> !n.equals(player.getName().getString()))
+                .toList();
+            // TODO: charger les vraies permissions du joueur depuis le système île
+            var perms = buildPerms().stream()
+                .map(e -> new IslandPermsDataPacket.PermEntry(e.id(), e.name(), false, false))
+                .toList();
+            PacketDistributor.sendToPlayer(player, new IslandPlayerPermsPacket(pkt.playerName(), names, perms));
+        });
+    }
+}
