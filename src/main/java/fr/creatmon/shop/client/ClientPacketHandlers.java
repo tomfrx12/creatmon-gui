@@ -41,8 +41,9 @@ public class ClientPacketHandlers {
 
     public static void handleBalanceSync(BalanceSyncPacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            ClientBalance.value       = pkt.balance();
-            ClientBalance.initialized = true;
+            ClientBalance.value          = pkt.balance();
+            ClientBalance.caughtPokemon  = pkt.caughtPokemon();
+            ClientBalance.initialized    = true;
             var mc = Minecraft.getInstance();
             if (mc.screen instanceof ShopScreen s)
                 s.getMenu().updateBalance(pkt.balance());
