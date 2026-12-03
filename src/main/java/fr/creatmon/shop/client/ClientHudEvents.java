@@ -96,7 +96,7 @@ public class ClientHudEvents {
         int SEP      = 1;
         int panelH   = HEADER_H + SEP + ROW_H + SEP + ROW_H;
 
-        int px = (sw - W) / 2;
+        int px = sw - W - 2;
         int py = 2;
 
         // ── Fond ─────────────────────────────────────────────────────
@@ -136,7 +136,7 @@ public class ClientHudEvents {
         g.drawString(font, balStr, px + PAD, row2Y, 0xFF44CCBB, false);
         g.drawString(font, pokStr, midX + SEP + COL_GAP / 2, row2Y, 0xFF44FF88, false);
 
-        // ── Droite : météo + heure (inchangés) ────────────────────────
+        // ── Dessous du panel : météo + heure ─────────────────────────
         long time    = mc.level.getDayTime() % 24000L;
         int  mins    = (int)((time + 6000L) % 24000L * 1440L / 24000L);
         String timeStr = String.format("%02d:%02d", mins / 60, mins % 60);
@@ -145,15 +145,15 @@ public class ClientHudEvents {
         String weather = rain ? "☁ Pluie" : isDay ? "☀ Clair" : "☽ Nuit";
         int wColor     = rain ? 0xFF8899BB : isDay ? 0xFFFFD700 : 0xFF8899CC;
 
-        int barH  = 18;
-        int barY  = 2;
-        int gap   = 2;
-        int wTW   = font.width("○ " + timeStr) + 12;
-        int wWW   = font.width(weather) + 12;
-        int rx    = sw - 2 - wTW;
-        chip(g, font, rx, barY, barH, "○ " + timeStr, 0xFFEEEEEE, CHIP_BG);
+        int barH     = 16;
+        int gap      = 2;
+        int chipRowY = py + panelH + 3;
+        int wTW      = font.width("○ " + timeStr) + 12;
+        int wWW      = font.width(weather) + 12;
+        int rx       = sw - 2 - wTW;
+        chip(g, font, rx, chipRowY, barH, "○ " + timeStr, 0xFFEEEEEE, CHIP_BG);
         rx -= gap + wWW;
-        chip(g, font, rx, barY, barH, weather, wColor, CHIP_BG);
+        chip(g, font, rx, chipRowY, barH, weather, wColor, CHIP_BG);
     }
 
     // ─────────────────────────────────────────────────────────────────

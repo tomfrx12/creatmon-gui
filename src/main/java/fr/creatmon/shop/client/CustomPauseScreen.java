@@ -41,13 +41,8 @@ public class CustomPauseScreen extends Screen {
     private int py() { return (height - PH) / 2; }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        g.fill(0, 0, width, height, 0xFFFF0000); // DIAGNOSTIC
-    }
-
-    @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        renderBackground(g, mx, my, pt);
+        g.fill(0, 0, width, height, 0x80000000);
         int x = px(), y = py();
 
         // Fond + bordure dorée

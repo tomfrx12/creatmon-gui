@@ -78,7 +78,7 @@ public class IslandEvents {
                         List<String> names = ctx.getSource().getServer()
                             .getPlayerList().getPlayers().stream()
                             .map(p -> p.getName().getString())
-                            .filter(n -> !n.equals(player.getName().getString()))
+                            .sorted()
                             .toList();
                         PacketDistributor.sendToPlayer(player, new IslandPlayersPacket(names));
                         return 1;
@@ -99,7 +99,7 @@ public class IslandEvents {
         List<String> names = ctx.getServer()
             .getPlayerList().getPlayers().stream()
             .map(p -> p.getName().getString())
-            .filter(n -> !n.equals(player.getName().getString()))
+            .sorted()
             .toList();
         // TODO: pull real permission state from the island data system
         PacketDistributor.sendToPlayer(player, new IslandPermsDataPacket(names, buildPerms()));
@@ -112,7 +112,7 @@ public class IslandEvents {
             List<String> names = player.getServer()
                 .getPlayerList().getPlayers().stream()
                 .map(p -> p.getName().getString())
-                .filter(n -> !n.equals(player.getName().getString()))
+                .sorted()
                 .toList();
             // TODO: charger les vraies permissions du joueur depuis le système île
             var perms = buildPerms().stream()
