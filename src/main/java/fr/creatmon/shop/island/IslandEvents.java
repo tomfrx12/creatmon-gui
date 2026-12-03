@@ -28,9 +28,9 @@ public class IslandEvents {
 
     // Construit la liste d'entrées pour le packet à partir de la config JSON.
     // currentLevel = 0 partout tant que le système de données île n'est pas implémenté.
-    private static List<IslandUpgradeDataPacket.UpgradeEntry> buildUpgrades(int playerBalance) {
+    private static List<IslandUpgradeDataPacket.UpgradeEntry> buildUpgrades(ServerPlayer player, int playerBalance) {
         return IslandUpgradeConfig.get().stream().map(d -> {
-            int level = 0; // TODO: récupérer le niveau réel depuis les données de l'île
+            int level = player.getPersistentData().getInt("island_upgrade_" + d.id());
             int cost  = d.costFor(level);
             return new IslandUpgradeDataPacket.UpgradeEntry(
                 d.id(), d.name(), d.icon(), level, d.maxLevel(), cost, playerBalance >= cost);
@@ -90,7 +90,7 @@ public class IslandEvents {
         if (!(ctx.getEntity() instanceof ServerPlayer player)) return 0;
         // TODO: pull real balance + upgrade levels from the island data system
         int balance = player.getPersistentData().getInt("cinet_balance");
-        PacketDistributor.sendToPlayer(player, new IslandUpgradeDataPacket(balance, buildUpgrades(balance)));
+        PacketDistributor.sendToPlayer(player, new IslandUpgradeDataPacket(balance, buildUpgrades(player, balance)));
         return 1;
     }
 
