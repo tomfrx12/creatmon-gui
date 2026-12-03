@@ -53,7 +53,7 @@ public class IslandEvents {
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(
-            Commands.literal("is")
+            Commands.literal("is").requires(cs -> true)
 
                 .then(Commands.literal("menu")
                     .executes(ctx -> {
