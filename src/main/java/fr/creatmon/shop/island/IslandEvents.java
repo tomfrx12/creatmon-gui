@@ -89,7 +89,7 @@ public class IslandEvents {
     private static int sendUpgrade(CommandSourceStack ctx) {
         if (!(ctx.getEntity() instanceof ServerPlayer player)) return 0;
         // TODO: pull real balance + upgrade levels from the island data system
-        int balance = 10000; // TODO: récupérer la balance réelle du joueur
+        int balance = player.getPersistentData().getInt("cinet_balance");
         PacketDistributor.sendToPlayer(player, new IslandUpgradeDataPacket(balance, buildUpgrades(balance)));
         return 1;
     }
