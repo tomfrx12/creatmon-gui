@@ -41,8 +41,14 @@ public class CustomPauseScreen extends Screen {
     private int py() { return (height - PH) / 2; }
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
+        // Overlay sombre sans flou — on ne rappelle pas super pour éviter le shader de flou 1.21
         g.fill(0, 0, width, height, 0x80000000);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        super.render(g, mx, my, pt); // renderBackground (le nôtre) + widgets vanilla
         int x = px(), y = py();
 
         // Fond + bordure dorée
@@ -73,7 +79,6 @@ public class CustomPauseScreen extends Screen {
         btn(g, mx, my, bx, row2, BTN_W, BTN_H, "OPTIONS");
         btn(g, mx, my, bx, row3, BTN_W, BTN_H, "QUITTER LE JEU");
 
-        super.render(g, mx, my, pt);
     }
 
     private void btn(GuiGraphics g, int mx, int my, int x, int y, int w, int h, String label) {
