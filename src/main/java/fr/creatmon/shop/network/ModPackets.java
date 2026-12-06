@@ -59,7 +59,7 @@ public class ModPackets {
         registrar.playToClient(IslandPermsDataPacket.TYPE,   IslandPermsDataPacket.CODEC,   clientHandler("handleIslandPerms",   IslandPermsDataPacket.class));
         registrar.playToClient(IslandPlayersPacket.TYPE,     IslandPlayersPacket.CODEC,     clientHandler("handleIslandPlayers", IslandPlayersPacket.class));
         // Menu île — client → server
-        registrar.playToServer(IslandUpgradeActionPacket.TYPE,     IslandUpgradeActionPacket.CODEC,     (pkt, ctx) -> { /* TODO */ });
+        registrar.playToServer(IslandUpgradeActionPacket.TYPE,     IslandUpgradeActionPacket.CODEC,     IslandEvents::handleUpgradeAction);
         registrar.playToServer(IslandPermsTogglePacket.TYPE,        IslandPermsTogglePacket.CODEC,        (pkt, ctx) -> { /* TODO */ });
         registrar.playToServer(IslandPlayerPermsRequestPacket.TYPE, IslandPlayerPermsRequestPacket.CODEC, IslandEvents::handlePlayerPermsRequest);
         registrar.playToServer(IslandPlayerPermsTogglePacket.TYPE,  IslandPlayerPermsTogglePacket.CODEC,  (pkt, ctx) -> { /* TODO */ });

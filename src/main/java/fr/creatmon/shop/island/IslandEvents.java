@@ -2,10 +2,12 @@ package fr.creatmon.shop.island;
 
 import fr.creatmon.shop.CreatmonShop;
 import fr.creatmon.shop.network.IslandOpenPacket;
+import fr.creatmon.shop.network.BalanceUtils;
 import fr.creatmon.shop.network.IslandPermsDataPacket;
 import fr.creatmon.shop.network.IslandPlayerPermsPacket;
 import fr.creatmon.shop.network.IslandPlayerPermsRequestPacket;
 import fr.creatmon.shop.network.IslandPlayersPacket;
+import fr.creatmon.shop.network.IslandUpgradeActionPacket;
 import fr.creatmon.shop.network.IslandUpgradeDataPacket;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -15,6 +17,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.List;
 
@@ -106,7 +109,33 @@ public class IslandEvents {
         return 1;
     }
 
-    public static void handlePlayerPermsRequest(IslandPlayerPermsRequestPacket pkt, net.neoforged.neoforge.network.handling.IPayloadContext ctx) {
+    public static void handleUpgradeAction(IslandUpgradeActionPacket pkt, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            if (!(ctx.player() instanceof ServerPlayer player)) return;
+
+            IslandUpgradeConfig.UpgradeDef def = IslandUpgradeConfig.get().stream()
+                .filter(d -> d.id().equals(pkt.upgradeId()))
+                .findFirst().orElse(null);
+            if (def == null) return;
+
+            String nbtKey = "island_upgrade_" + def.id();
+            int currentLevel = player.getPersistentData().getInt(nbtKey);
+            if (currentLevel >= def.maxLevel()) return;
+
+            int cost    = def.costFor(currentLevel);
+            int balance = player.getPersistentData().getInt("cinet_balance");
+            if (balance < cost) return;
+
+            player.getPersistentData().putInt("cinet_balance", balance - cost);
+            player.getPersistentData().putInt(nbtKey, currentLevel + 1);
+
+            BalanceUtils.sendSync(player);
+            int newBalance = player.getPersistentData().getInt("cinet_balance");
+            PacketDistributor.sendToPlayer(player, new IslandUpgradeDataPacket(newBalance, buildUpgrades(player, newBalance)));
+        });
+    }
+
+    public static void handlePlayerPermsRequest(IslandPlayerPermsRequestPacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
             List<String> names = player.getServer()
