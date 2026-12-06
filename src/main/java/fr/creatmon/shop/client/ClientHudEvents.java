@@ -5,12 +5,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
@@ -30,15 +33,27 @@ public class ClientHudEvents {
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ClientHudEvents");
 
+    private static boolean pendingPopup = false;
+
+    // ─────────────────────────────────────────────────────────────────
+    // POPUP GUIDE À LA CONNEXION
+    // ─────────────────────────────────────────────────────────────────
+
+    @SubscribeEvent
+    public static void onPlayerLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        if (!PopupPrefs.isDismissed()) {
+            pendingPopup = true;
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────
     // INTERCEPTION MENU PAUSE
     // ─────────────────────────────────────────────────────────────────
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onScreenOpen(ScreenEvent.Opening event) {
-        LOGGER.info(">>> ScreenEvent.Opening: {}", event.getScreen() == null ? "null" : event.getScreen().getClass().getName());
-        if (event.getScreen() instanceof PauseScreen) {
-            LOGGER.info(">>> Replacing PauseScreen with CustomPauseScreen");
+        Screen current = event.getNewScreen() != null ? event.getNewScreen() : event.getScreen();
+        if (current instanceof PauseScreen || (current != null && current.getClass().getName().toLowerCase().contains("pause"))) {
             event.setNewScreen(new CustomPauseScreen());
         }
     }
@@ -50,7 +65,15 @@ public class ClientHudEvents {
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null) return;
+
+        if (pendingPopup && mc.screen == null) {
+            pendingPopup = false;
+            mc.setScreen(new GuidePopupScreen());
+            return;
+        }
+
+        if (mc.screen != null) return;
         drawHud(event.getGuiGraphics(), mc,
             mc.getWindow().getGuiScaledWidth(),
             mc.getWindow().getGuiScaledHeight());
