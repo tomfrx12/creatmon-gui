@@ -5,6 +5,7 @@ import com.cobblemon.mod.common.api.events.CobblemonEvents;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
 import com.cobblemon.mod.common.pokemon.Species;
+import fr.creatmon.shop.network.BalanceUtils;
 import fr.creatmon.shop.network.XpTablePacket;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +22,9 @@ public class PassCobblemonHook {
                 Pokemon p = event.getPokemon();
                 boolean legendary = p.isLegendary() || p.isMythical() || p.isUltraBeast();
                 PassXp.onCapture(player, p.getSpecies().getCatchRate(), legendary, p.getLevel(), p.getShiny());
+                int caught = player.getPersistentData().getInt("caught_pokemon") + 1;
+                player.getPersistentData().putInt("caught_pokemon", caught);
+                BalanceUtils.sendSync(player);
             }
             return kotlin.Unit.INSTANCE;
         });
