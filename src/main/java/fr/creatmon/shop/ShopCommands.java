@@ -63,6 +63,31 @@ public class ShopCommands {
                                     " §a(solde : §f" + fmt(getBalance(target)) + " €§a)."), true);
                                 return 1;
                             }))))
+
+                // /shop set <joueur> <montant>  [OP niveau 2]
+                .then(Commands.literal("set")
+                    .requires(src -> src.hasPermission(2))
+                    .then(Commands.argument("target", EntityArgument.player())
+                        .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                            .executes(ctx -> {
+                                ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+                                int amount = IntegerArgumentType.getInteger(ctx, "amount");
+                                setBalance(target, amount);
+                                ctx.getSource().sendSuccess(() -> Component.literal(
+                                    "§e[Shop] Solde de §f" + target.getName().getString() +
+                                    " §edéfini à §f" + fmt(amount) + " €§e."), true);
+                                return 1;
+                            }))))
+
+                // /shop syncbal <joueur>  [OP niveau 2] — force un BalanceSyncPacket
+                .then(Commands.literal("syncbal")
+                    .requires(src -> src.hasPermission(2))
+                    .then(Commands.argument("target", EntityArgument.player())
+                        .executes(ctx -> {
+                            ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+                            BalanceUtils.sendSync(target);
+                            return 1;
+                        })))
         );
     }
 
