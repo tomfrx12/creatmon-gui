@@ -84,7 +84,7 @@ public class ClientHudEvents {
         LocalPlayer p = mc.player;
 
         // ── Données ──────────────────────────────────────────────────
-        String name       = p.getName().getString();
+        String name       = regionLabel(mc);
         int    prestige   = ClientTracks.level("prestige");
         String prestStr   = prestige > 0 ? "✦ Prestige " + prestige : "";
 
@@ -182,6 +182,27 @@ public class ClientHudEvents {
     // ─────────────────────────────────────────────────────────────────
     // HELPERS
     // ─────────────────────────────────────────────────────────────────
+
+    private static String regionLabel(Minecraft mc) {
+        if (mc.level == null || mc.player == null) return "?";
+        String dim = mc.level.dimension().location().toString();
+        String path = dim.contains(":") ? dim.substring(dim.indexOf(':') + 1) : dim;
+        if (path.contains("overworld") || dim.equals("minecraft:overworld")) return "Spawn";
+        if (path.contains("resource")) {
+            String biome = mc.level.getBiome(mc.player.blockPosition())
+                .unwrapKey()
+                .map(k -> {
+                    String bp = k.location().getPath();
+                    // "plains" → "Plaines" etc. : on capitalise juste le path brut
+                    return Character.toUpperCase(bp.charAt(0)) + bp.substring(1).replace('_', ' ');
+                })
+                .orElse("");
+            return biome.isEmpty() ? "Resource" : "Resource · " + biome;
+        }
+        if (path.contains("nether"))  return "Nether";
+        if (path.contains("the_end")) return "End";
+        return path.replace('_', ' ');
+    }
 
     private static void renderFace(GuiGraphics g, LocalPlayer p, int x, int y) {
         ResourceLocation skin = p.getSkin().texture();
