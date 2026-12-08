@@ -1,6 +1,7 @@
 package fr.creatmon.shop.client;
 
 import fr.creatmon.shop.CreatmonShop;
+import fr.creatmon.shop.network.SyncRequestPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,6 +15,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = CreatmonShop.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public class ClientHudEvents {
@@ -42,6 +44,7 @@ public class ClientHudEvents {
         if (!PopupPrefs.isDismissed()) {
             pendingPopup = true;
         }
+        PacketDistributor.sendToServer(SyncRequestPacket.INSTANCE);
     }
 
     // ─────────────────────────────────────────────────────────────────
