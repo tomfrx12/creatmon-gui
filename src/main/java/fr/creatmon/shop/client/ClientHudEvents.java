@@ -186,22 +186,29 @@ public class ClientHudEvents {
     private static String regionLabel(Minecraft mc) {
         if (mc.level == null || mc.player == null) return "?";
         String dim = mc.level.dimension().location().toString();
-        String path = dim.contains(":") ? dim.substring(dim.indexOf(':') + 1) : dim;
-        if (path.contains("overworld") || dim.equals("minecraft:overworld")) return "Spawn";
-        if (path.contains("resource")) {
-            String biome = mc.level.getBiome(mc.player.blockPosition())
-                .unwrapKey()
-                .map(k -> {
-                    String bp = k.location().getPath();
-                    // "plains" → "Plaines" etc. : on capitalise juste le path brut
-                    return Character.toUpperCase(bp.charAt(0)) + bp.substring(1).replace('_', ' ');
-                })
-                .orElse("");
-            return biome.isEmpty() ? "Resource" : "Resource · " + biome;
-        }
-        if (path.contains("nether"))  return "Nether";
-        if (path.contains("the_end")) return "End";
-        return path.replace('_', ' ');
+        return switch (dim) {
+            case "kubejs:spawn"       -> "Spawn";
+            case "kubejs:islands"     -> {
+                String owner = ClientBalance.islandOwner;
+                yield owner.isEmpty() ? "Île" : "Île de " + owner;
+            }
+            case "minecraft:overworld" -> {
+                String biome = mc.level.getBiome(mc.player.blockPosition())
+                    .unwrapKey()
+                    .map(k -> {
+                        String p = k.location().getPath();
+                        return Character.toUpperCase(p.charAt(0)) + p.substring(1).replace('_', ' ');
+                    })
+                    .orElse("");
+                yield biome.isEmpty() ? "Resource" : "Resource · " + biome;
+            }
+            case "minecraft:the_nether" -> "Nether";
+            case "minecraft:the_end"    -> "End";
+            default -> {
+                int c = dim.indexOf(':');
+                yield c >= 0 ? dim.substring(c + 1).replace('_', ' ') : dim;
+            }
+        };
     }
 
     private static void renderFace(GuiGraphics g, LocalPlayer p, int x, int y) {
