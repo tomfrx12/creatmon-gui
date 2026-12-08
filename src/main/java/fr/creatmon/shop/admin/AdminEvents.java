@@ -21,7 +21,7 @@ import java.util.Map;
 @EventBusSubscriber(modid = CreatmonShop.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
 public class AdminEvents {
 
-    private static final Map<String, Boolean> pendingConfirm = new HashMap<>();
+    private static final Map<String, Integer> pendingConfirm = new HashMap<>();
 
     // ── Préservation des données au respawn ───────────────────────────
 
@@ -60,12 +60,20 @@ public class AdminEvents {
                                 String arg = StringArgumentType.getString(ctx, "cible");
                                 var source = ctx.getSource();
                                 String confirmKey = source.getTextName() + ":" + arg;
+                                int stage = pendingConfirm.getOrDefault(confirmKey, 0);
 
-                                if (!pendingConfirm.containsKey(confirmKey)) {
-                                    pendingConfirm.put(confirmKey, true);
+                                if (stage == 0) {
+                                    pendingConfirm.put(confirmKey, 1);
                                     source.sendSuccess(() -> Component.literal(
-                                        "§e[Admin] Confirme la remise à zéro des stats de §f" + arg +
-                                        " §een relançant la même commande."), false);
+                                        "§e[Admin] Voulez-vous vraiment réinitialiser les stats de §f" + arg +
+                                        "§e ? Relance la commande pour confirmer."), false);
+                                    return 0;
+                                }
+                                if (stage == 1) {
+                                    pendingConfirm.put(confirmKey, 2);
+                                    source.sendSuccess(() -> Component.literal(
+                                        "§c[Admin] Êtes-vous vraiment sûr ? Cette action est irréversible." +
+                                        " Relance la commande une dernière fois pour exécuter."), false);
                                     return 0;
                                 }
 
