@@ -100,13 +100,9 @@ public class IslandUpgradeScreen extends Screen {
         g.fill(x + 1, iy, x + W - 1, iy + INFO_H, 0xFF0C1824);
 
         Minecraft mc = Minecraft.getInstance();
-        int islandLevel = mc.player != null ? mc.player.getPersistentData().getInt("island_level") : 0;
-        int islandSize  = mc.player != null ? mc.player.getPersistentData().getInt("island_size")  : 0;
-        String owner    = ClientBalance.islandOwner;
+        int islandSize = mc.player != null ? mc.player.getPersistentData().getInt("island_size") : 0;
 
-        String lineA = "ÎLE" + (owner.isEmpty() ? "" : " DE " + owner.toUpperCase());
-        if (islandLevel > 0) lineA += "  •  NIVEAU " + islandLevel;
-        if (islandSize  > 0) lineA += "  •  " + islandSize + "×" + islandSize;
+        String lineA = islandSize > 0 ? "Taille de l'île : " + islandSize + "×" + islandSize : "Taille de l'île : —";
         String lineB = "Solde : " + formatCost(balance);
 
         g.drawString(font, lineA, x + PAD + 2, iy + 12, GOLD, false);
