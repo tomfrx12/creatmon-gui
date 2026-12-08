@@ -3,6 +3,7 @@ package fr.creatmon.shop.client;
 import fr.creatmon.shop.network.IslandUpgradeActionPacket;
 import fr.creatmon.shop.network.IslandUpgradeDataPacket;
 import fr.creatmon.shop.network.IslandUpgradeDataPacket.UpgradeEntry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -17,35 +18,36 @@ import java.util.List;
 
 public class IslandUpgradeScreen extends Screen {
 
-    // Layout
-    private static final int W = 380, ROW_H = 36, N_ROWS = 6;
-    private static final int HEADER_H = 46, ROW_START_PAD = 4, FOOTER_H = 24;
-    private static final int H = HEADER_H + ROW_START_PAD + N_ROWS * ROW_H + FOOTER_H;
+    // ── Palette ───────────────────────────────────────────────────────
+    private static final int BG        = 0xFF0E1626;
+    private static final int DARK      = 0xFF0A1520;
+    private static final int CELL      = 0xFF152235;
+    private static final int GOLD      = 0xFFD49E2A;
+    private static final int GOLD_DIM  = 0xFF7A5A18;
+    private static final int WHITE     = 0xFFFFFFFF;
+    private static final int GRAY      = 0xFF8899AA;
+    private static final int GREEN     = 0xFF44FF88;
+    private static final int GREEN_BG  = 0xFF0D2318;
+    private static final int GREEN_BOR = 0xFF2A8A50;
+    private static final int RED_DIM   = 0xFFCC4444;
 
-    // Row x offsets (from panel origin x)
-    private static final int ICON_OX  = 12;
-    private static final int NAME_OX  = 32;
-    private static final int LVL_OX   = 142;   // level text "X/Y" and progress bar
-    private static final int BAR_W    = 50;
-    private static final int COST_OX  = 198;
-    private static final int BTN_OX   = 262;
-    private static final int BTN_W    = 106;
-    private static final int BTN_H    = 22;
+    // ── Layout ────────────────────────────────────────────────────────
+    private static final int W          = 420;
+    private static final int HEADER_H   = 40;
+    private static final int INFO_H     = 52;
+    private static final int SECT_H     = 20;
+    private static final int COLS       = 3;
+    private static final int PAD        = 10;
+    private static final int CGAP       = 6;   // gap entre colonnes/lignes
+    private static final int CARD_W     = (W - 2 * PAD - (COLS - 1) * CGAP) / COLS; // 128
+    private static final int CARD_H     = 90;
+    private static final int ROWS       = 2;
+    private static final int GRID_H     = ROWS * CARD_H + (ROWS - 1) * CGAP;
+    private static final int H          = HEADER_H + INFO_H + SECT_H + GRID_H + PAD;
 
-    // Colors
-    private static final int BG       = 0xFF0E1626;
-    private static final int DARK     = 0xFF0A1520;
-    private static final int BTN_BG   = 0xFF152235;
-    private static final int BTN_HOV  = 0xFF1C3348;
-    private static final int BTN_DIM  = 0xFF131E2A;
-    private static final int GOLD     = 0xFFD49E2A;
-    private static final int GOLD_DIM = 0xFF7A5A18;
-    private static final int WHITE    = 0xFFFFFFFF;
-    private static final int GRAY     = 0xFF8899AA;
-    private static final int GREEN    = 0xFF44FF88;
-    private static final int RED_DIM  = 0xFFCC4444;
-    private static final int BAR_FILL = 0xFF44CC77;
-    private static final int BAR_EMPTY= 0xFF1A2B3A;
+    // Dans chaque carte
+    private static final int C_PAD  = 7;
+    private static final int BTN_H  = 18;
 
     private final List<UpgradeEntry> upgrades;
     private final int[] levels;
@@ -67,104 +69,175 @@ public class IslandUpgradeScreen extends Screen {
         super.render(g, mx, my, pt);
         int x = ox(), y = oy();
 
-        // Panel background
+        // ── Fond général ─────────────────────────────────────────────
         g.fill(x, y, x + W, y + H, BG);
         g.fill(x, y, x + W, y + HEADER_H, DARK);
-        g.fill(x, y + HEADER_H - 1, x + W, y + HEADER_H, GOLD_DIM);
-
-        // Title
-        g.drawString(font, Component.literal("AMÉLIORATIONS").withStyle(s -> s.withBold(true)),
-            x + (W - font.width("AMÉLIORATIONS")) / 2, y + 12, GOLD, false);
-        String sub = "Améliorez votre île pour débloquer de nouvelles capacités";
-        g.drawString(font, sub, x + (W - font.width(sub)) / 2, y + 29, GRAY, false);
-
-        // Balance pill (top-right of header)
-        String bal = formatCost(balance);
-        int pillW = font.width(bal) + 12;
-        int pillX = x + W - 12 - pillW;
-        g.fill(pillX, y + 8, pillX + pillW, y + 24, 0xFF1A2B1A);
-        border(g, pillX, y + 8, pillW, 16, GOLD_DIM);
-        g.drawString(font, bal, pillX + 6, y + 12, GOLD, false);
-
-        // Upgrade rows
-        int startY = y + HEADER_H + ROW_START_PAD;
-        for (int i = 0; i < upgrades.size(); i++) {
-            renderRow(g, mx, my, x, startY + i * ROW_H, i);
-        }
-
-        // Panel border + corner dots
         border(g, x, y, W, H, GOLD);
-        int d = 3;
-        g.fill(x + 2,         y + 2,         x + 2 + d, y + 2 + d,     GOLD);
-        g.fill(x + W - 2 - d, y + 2,         x + W - 2, y + 2 + d,     GOLD);
-        g.fill(x + 2,         y + H - 2 - d, x + 2 + d, y + H - 2,     GOLD);
-        g.fill(x + W - 2 - d, y + H - 2 - d, x + W - 2, y + H - 2,     GOLD);
+        corners(g, x, y, W, H);
+
+        // ── Header ───────────────────────────────────────────────────
+        g.fill(x, y + HEADER_H - 1, x + W, y + HEADER_H, GOLD_DIM);
+        String title = "AMÉLIORATIONS";
+        g.drawString(font, title, x + W / 2 - font.width(title) / 2, y + (HEADER_H - 8) / 2, GOLD, false);
+
+        // Bouton < MON ÎLE
+        int backW = font.width("< MON ÎLE") + 14;
+        int backX = x + PAD, backY = y + (HEADER_H - 18) / 2;
+        boolean hBack = inside(mx, my, backX, backY, backW, 18);
+        g.fill(backX, backY, backX + backW, backY + 18, hBack ? 0xFF1C3348 : CELL);
+        border(g, backX, backY, backW, 18, hBack ? GOLD : GOLD_DIM);
+        g.drawString(font, "< MON ÎLE", backX + 7, backY + 5, WHITE, false);
+
+        // Bouton X
+        int closeX = x + W - PAD - 18, closeY = backY;
+        boolean hClose = inside(mx, my, closeX, closeY, 18, 18);
+        g.fill(closeX, closeY, closeX + 18, closeY + 18, hClose ? 0xFF3A1515 : CELL);
+        border(g, closeX, closeY, 18, 18, hClose ? RED_DIM : GOLD_DIM);
+        g.drawString(font, "✕", closeX + 5, closeY + 5, hClose ? RED_DIM : GRAY, false);
+
+        // ── Info band ─────────────────────────────────────────────────
+        int iy = y + HEADER_H;
+        g.fill(x + 1, iy, x + W - 1, iy + INFO_H, 0xFF0C1824);
+
+        Minecraft mc = Minecraft.getInstance();
+        int islandLevel = mc.player != null ? mc.player.getPersistentData().getInt("island_level") : 0;
+        int islandSize  = mc.player != null ? mc.player.getPersistentData().getInt("island_size")  : 0;
+        String owner    = ClientBalance.islandOwner;
+
+        String lineA = "ÎLE" + (owner.isEmpty() ? "" : " DE " + owner.toUpperCase());
+        if (islandLevel > 0) lineA += "  •  NIVEAU " + islandLevel;
+        if (islandSize  > 0) lineA += "  •  " + islandSize + "×" + islandSize;
+        String lineB = "Solde : " + formatCost(balance);
+
+        g.drawString(font, lineA, x + PAD + 2, iy + 12, GOLD, false);
+        g.drawString(font, lineB, x + PAD + 2, iy + 28, WHITE, false);
+        g.fill(x + 1, iy + INFO_H - 1, x + W - 1, iy + INFO_H, GOLD_DIM);
+
+        // ── Section label ─────────────────────────────────────────────
+        int sy = y + HEADER_H + INFO_H;
+        g.drawString(font, "↑  CATÉGORIES", x + PAD + 2, sy + 6, GRAY, false);
+
+        // ── Grille de cartes ─────────────────────────────────────────
+        int gridY = sy + SECT_H;
+        for (int i = 0; i < upgrades.size(); i++) {
+            int col = i % COLS, row = i / COLS;
+            int cx = x + PAD + col * (CARD_W + CGAP);
+            int cy = gridY + row * (CARD_H + CGAP);
+            renderCard(g, mx, my, cx, cy, i);
+        }
     }
 
-    private void renderRow(GuiGraphics g, int mx, int my, int x, int by, int i) {
+    private void renderCard(GuiGraphics g, int mx, int my, int cx, int cy, int i) {
         UpgradeEntry e = upgrades.get(i);
-        int lvl = levels[i];
-        boolean maxed   = lvl >= e.maxLevel();
-        boolean canUpgrade = !maxed && balance >= e.cost();
+        int lvl      = levels[i];
+        boolean maxed      = lvl >= e.maxLevel();
+        boolean canAfford  = !maxed && balance >= e.cost();
+        boolean hov        = inside(mx, my, cx, cy, CARD_W, CARD_H);
 
-        // Row separator
-        if (i > 0) g.fill(x + 12, by, x + W - 12, by + 1, 0xFF131F2F);
+        // Fond et bordure selon statut
+        int cardBg, cardBor;
+        if (maxed) {
+            cardBg  = GREEN_BG;
+            cardBor = GREEN_BOR;
+        } else if (canAfford) {
+            cardBg  = hov ? 0xFF1A2E42 : CELL;
+            cardBor = hov ? GOLD : GOLD_DIM;
+        } else {
+            cardBg  = 0xFF0C1420;
+            cardBor = 0xFF1A2535;
+        }
+        g.fill(cx, cy, cx + CARD_W, cy + CARD_H, cardBg);
+        border(g, cx, cy, CARD_W, CARD_H, cardBor);
 
-        // Item icon (centered vertically)
+        // ── Icon + nom ────────────────────────────────────────────────
         ResourceLocation rl = ResourceLocation.tryParse(e.iconId());
         if (rl != null) {
             var item = BuiltInRegistries.ITEM.get(rl);
-            g.renderFakeItem(new ItemStack(item), x + ICON_OX, by + (ROW_H - 16) / 2);
+            g.renderFakeItem(new ItemStack(item), cx + C_PAD, cy + C_PAD);
+        }
+        int nameColor = maxed ? GREEN : (canAfford ? WHITE : GRAY);
+        g.drawString(font, e.name(), cx + C_PAD + 18, cy + C_PAD + 4, nameColor, false);
+
+        // ── Badge FAIT ou niveau ──────────────────────────────────────
+        if (maxed) {
+            String badge = "FAIT";
+            int bw = font.width(badge) + 8;
+            int bx = cx + CARD_W - C_PAD - bw;
+            g.fill(bx, cy + C_PAD, bx + bw, cy + C_PAD + 12, GREEN_BOR);
+            g.drawString(font, badge, bx + 4, cy + C_PAD + 2, GREEN, false);
+        } else {
+            String lvlStr = lvl + " / " + e.maxLevel();
+            g.drawString(font, lvlStr, cx + CARD_W - C_PAD - font.width(lvlStr), cy + C_PAD + 4, GRAY, false);
         }
 
-        // Name
-        g.drawString(font, e.name(), x + NAME_OX, by + (ROW_H - 8) / 2, WHITE, false);
+        // ── Barre de progression ──────────────────────────────────────
+        int barY = cy + C_PAD + 18;
+        int barW = CARD_W - 2 * C_PAD;
+        g.fill(cx + C_PAD, barY, cx + C_PAD + barW, barY + 4, 0xFF0A1520);
+        int filled = e.maxLevel() == 0 ? barW : (int) ((float) lvl / e.maxLevel() * barW);
+        if (filled > 0) g.fill(cx + C_PAD, barY, cx + C_PAD + filled, barY + 4, maxed ? GREEN_BOR : GOLD_DIM);
 
-        // Level text
-        String lvlText = maxed ? "MAX" : lvl + "/" + e.maxLevel();
-        g.drawString(font, lvlText, x + LVL_OX, by + 10, maxed ? GREEN : GRAY, false);
+        // ── Séparateur ────────────────────────────────────────────────
+        int sepY = cy + CARD_H - BTN_H - C_PAD - 5;
+        g.fill(cx + C_PAD, sepY, cx + CARD_W - C_PAD, sepY + 1, 0xFF131F2F);
 
-        // Progress bar (below level text)
-        float ratio = e.maxLevel() == 0 ? 1f : (float) lvl / e.maxLevel();
-        int filled = (int) (BAR_W * ratio);
-        g.fill(x + LVL_OX, by + 24, x + LVL_OX + BAR_W, by + 30, BAR_EMPTY);
-        if (filled > 0) g.fill(x + LVL_OX, by + 24, x + LVL_OX + filled, by + 30, BAR_FILL);
+        // ── Coût + bouton ─────────────────────────────────────────────
+        int btnY = cy + CARD_H - BTN_H - C_PAD + 2;
+        if (maxed) {
+            String s = "Niveau max";
+            g.drawString(font, s, cx + CARD_W / 2 - font.width(s) / 2, btnY + (BTN_H - 8) / 2, GREEN, false);
+        } else {
+            // Coût à gauche
+            int costColor = canAfford ? GOLD : RED_DIM;
+            g.drawString(font, formatCost(e.cost()), cx + C_PAD, btnY + (BTN_H - 8) / 2, costColor, false);
 
-        // Cost
-        if (!maxed) {
-            int costColor = canUpgrade ? GOLD : RED_DIM;
-            String costStr = formatCost(e.cost());
-            g.drawString(font, costStr, x + COST_OX, by + (ROW_H - 8) / 2, costColor, false);
+            // Bouton [+] à droite
+            int bw = 28;
+            int bx = cx + CARD_W - C_PAD - bw;
+            boolean hBtn = inside(mx, my, bx, btnY, bw, BTN_H);
+            g.fill(bx, btnY, bx + bw, btnY + BTN_H, canAfford ? (hBtn ? 0xFF22435A : 0xFF1A3045) : 0xFF131E2A);
+            border(g, bx, btnY, bw, BTN_H, canAfford ? (hBtn ? GOLD : GOLD_DIM) : 0xFF2A3445);
+            String plus = canAfford ? "+" : "—";
+            int plusColor = canAfford ? (hBtn ? GREEN : WHITE) : GRAY;
+            g.drawString(font, plus, bx + bw / 2 - font.width(plus) / 2, btnY + (BTN_H - 8) / 2, plusColor, false);
         }
-
-        // Upgrade button
-        int bx = x + BTN_OX, bbY = by + (ROW_H - BTN_H) / 2;
-        boolean hov = inside(mx, my, bx, bbY, BTN_W, BTN_H);
-        int btnBg = maxed ? BTN_DIM : (canUpgrade && hov ? BTN_HOV : BTN_BG);
-        g.fill(bx, bbY, bx + BTN_W, bbY + BTN_H, btnBg);
-        int borderCol = maxed ? 0xFF2A3445 : (canUpgrade ? (hov ? GOLD : GOLD_DIM) : 0xFF5A2222);
-        border(g, bx, bbY, BTN_W, BTN_H, borderCol);
-
-        String btnLabel;
-        int    btnColor;
-        if (maxed)        { btnLabel = "NIVEAU MAX";  btnColor = GRAY; }
-        else if (canUpgrade) { btnLabel = "AMÉLIORER"; btnColor = hov ? GREEN : WHITE; }
-        else              { btnLabel = "FONDS INS."; btnColor = RED_DIM; }
-        g.drawString(font, btnLabel, bx + (BTN_W - font.width(btnLabel)) / 2, bbY + (BTN_H - 8) / 2, btnColor, false);
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int btn) {
         if (btn != 0) return super.mouseClicked(mx, my, btn);
-        int startY = oy() + HEADER_H + ROW_START_PAD;
+        int x = ox(), y = oy();
+
+        // Bouton < MON ÎLE
+        int backW = font.width("< MON ÎLE") + 14;
+        int backX = x + PAD, backY = y + (HEADER_H - 18) / 2;
+        if (inside(mx, my, backX, backY, backW, 18)) {
+            click(); minecraft.setScreen(new IslandScreen()); return true;
+        }
+
+        // Bouton X
+        int closeX = x + W - PAD - 18, closeY = backY;
+        if (inside(mx, my, closeX, closeY, 18, 18)) {
+            click(); onClose(); return true;
+        }
+
+        // Boutons [+] dans les cartes
+        int gridY = y + HEADER_H + INFO_H + SECT_H;
         for (int i = 0; i < upgrades.size(); i++) {
-            UpgradeEntry e = upgrades.get(i);
             int lvl = levels[i];
+            UpgradeEntry e = upgrades.get(i);
             if (lvl >= e.maxLevel() || balance < e.cost()) continue;
-            int bx = ox() + BTN_OX, bbY = startY + i * ROW_H + (ROW_H - BTN_H) / 2;
-            if (!inside(mx, my, bx, bbY, BTN_W, BTN_H)) continue;
+
+            int col = i % COLS, row = i / COLS;
+            int cx = x + PAD + col * (CARD_W + CGAP);
+            int cy = gridY + row * (CARD_H + CGAP);
+
+            int bw  = 28;
+            int bx  = cx + CARD_W - C_PAD - bw;
+            int btnY = cy + CARD_H - BTN_H - C_PAD + 2;
+            if (!inside(mx, my, bx, btnY, bw, BTN_H)) continue;
+
             click();
-            // Optimistic update
             levels[i]++;
             balance -= e.cost();
             PacketDistributor.sendToServer(new IslandUpgradeActionPacket(e.id()));
@@ -174,17 +247,21 @@ public class IslandUpgradeScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int mods) {
-        if (keyCode == 256) { minecraft.setScreen(new IslandScreen()); return true; }
-        return super.keyPressed(keyCode, scanCode, mods);
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == 256) { minecraft.setScreen(new IslandScreen()); return true; }
+        return super.keyPressed(key, scan, mods);
     }
 
+    @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
+        g.fill(0, 0, width, height, 0x80000000);
+    }
+    @Override public boolean isPauseScreen() { return false; }
+
+    // ── Helpers ──────────────────────────────────────────────────────
+
     private static String formatCost(int cost) {
-        if (cost >= 1000) {
-            int thousands = cost / 1000;
-            int remainder = cost % 1000;
-            return thousands + " " + String.format("%03d", remainder) + " €";
-        }
+        if (cost >= 1_000_000) return (cost / 1_000_000) + " " + String.format("%03d", (cost % 1_000_000) / 1000) + " €";
+        if (cost >= 1_000)     return (cost / 1_000) + " " + String.format("%03d", cost % 1_000) + " €";
         return cost + " €";
     }
 
@@ -197,9 +274,15 @@ public class IslandUpgradeScreen extends Screen {
         g.fill(x, y, x + 1, y + h, c);         g.fill(x + w - 1, y, x + w, y + h, c);
     }
 
+    private static void corners(GuiGraphics g, int x, int y, int w, int h) {
+        int d = 3;
+        g.fill(x + 2,         y + 2,         x + 2 + d, y + 2 + d, GOLD);
+        g.fill(x + w - 2 - d, y + 2,         x + w - 2, y + 2 + d, GOLD);
+        g.fill(x + 2,         y + h - 2 - d, x + 2 + d, y + h - 2, GOLD);
+        g.fill(x + w - 2 - d, y + h - 2 - d, x + w - 2, y + h - 2, GOLD);
+    }
+
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
-
-    @Override public boolean isPauseScreen() { return false; }
 }
