@@ -13,9 +13,9 @@ public class CustomPauseScreen extends Screen {
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("CustomPauseScreen");
 
-    private static final String URL_SITE    = "https://creatmon.fr";
+    private static final String URL_SITE    = "https://createxcobblemon-launcher.tom-fourneaux.fr/";
     private static final String URL_WIKI    = "https://wiki.creatmon.fr";
-    private static final String URL_DISCORD = "https://discord.gg/creatmon";
+    private static final String URL_DISCORD = "https://discord.gg/24Tw9uBNaZ";
 
     // Palette commune (même que MenuScreen)
     private static final int BG       = 0xFF0E1626;
