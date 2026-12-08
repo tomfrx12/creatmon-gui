@@ -182,13 +182,7 @@ public class ClientHudEvents {
             case "kubejs:spawn"       -> "Spawn";
             case "kubejs:islands"     -> {
                 String owner = ClientBalance.islandOwner;
-                if (owner.isEmpty()) yield "Île";
-                int islandLevel = mc.player.getPersistentData().getInt("island_level");
-                int islandSize  = mc.player.getPersistentData().getInt("island_size");
-                String base = "Île de " + owner;
-                if (islandLevel > 0) base += " • Nv." + islandLevel;
-                if (islandSize  > 0) base += " • " + islandSize + "×" + islandSize;
-                yield base;
+                yield owner.isEmpty() ? "Île" : "Île de " + owner;
             }
             case "minecraft:overworld" -> {
                 String biome = mc.level.getBiome(mc.player.blockPosition())
