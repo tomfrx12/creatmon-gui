@@ -8,4 +8,5 @@ public class ClientBalance {
     public static int     value          = 0;
     public static int     caughtPokemon  = 0;
     public static boolean initialized    = false;
+    public static String  islandOwner    = "";
 }

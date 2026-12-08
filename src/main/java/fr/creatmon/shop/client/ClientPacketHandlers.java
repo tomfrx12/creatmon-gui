@@ -43,6 +43,7 @@ public class ClientPacketHandlers {
         ctx.enqueueWork(() -> {
             ClientBalance.value          = pkt.balance();
             ClientBalance.caughtPokemon  = pkt.caughtPokemon();
+            ClientBalance.islandOwner    = pkt.islandOwner();
             ClientBalance.initialized    = true;
             var mc = Minecraft.getInstance();
             if (mc.screen instanceof ShopScreen s)
