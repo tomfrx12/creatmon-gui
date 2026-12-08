@@ -10,6 +10,8 @@ import fr.creatmon.shop.network.IslandPlayerPermsRequestPacket;
 import fr.creatmon.shop.network.IslandPlayersPacket;
 import fr.creatmon.shop.network.IslandUpgradeActionPacket;
 import fr.creatmon.shop.network.IslandUpgradeDataPacket;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
@@ -96,6 +98,31 @@ public class IslandEvents {
                 .then(Commands.literal("perms")
                     .executes(ctx -> sendPerms(ctx.getSource())))
 
+                // /is data <name> <level> <size> <owner|none>  [OP2]
+                // Appelé par KubeJS via runCommandSilent pour écrire island_level/size/owner
+                // directement dans getPersistentData() Java et déclencher le sync HUD.
+                .then(Commands.literal("data")
+                    .requires(src -> src.hasPermission(2))
+                    .then(Commands.argument("target", StringArgumentType.word())
+                        .then(Commands.argument("level", IntegerArgumentType.integer(0))
+                            .then(Commands.argument("size", IntegerArgumentType.integer(0))
+                                .then(Commands.argument("owner", StringArgumentType.word())
+                                    .executes(ctx -> {
+                                        String targetName = StringArgumentType.getString(ctx, "target");
+                                        ServerPlayer target = ctx.getSource().getServer()
+                                            .getPlayerList().getPlayerByName(targetName);
+                                        if (target == null) return 0;
+                                        int level = IntegerArgumentType.getInteger(ctx, "level");
+                                        int size  = IntegerArgumentType.getInteger(ctx, "size");
+                                        String owner = StringArgumentType.getString(ctx, "owner");
+                                        target.getPersistentData().putInt("island_level", level);
+                                        target.getPersistentData().putInt("island_size",  size);
+                                        target.getPersistentData().putString("island_owner",
+                                            "none".equals(owner) ? "" : owner);
+                                        BalanceUtils.sendSync(target);
+                                        return 1;
+                                    }))))))
+
                 .then(Commands.literal("joueurs")
                     .executes(ctx -> {
                         if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
@@ -112,8 +139,7 @@ public class IslandEvents {
 
     private static int sendUpgrade(CommandSourceStack ctx) {
         if (!(ctx.getEntity() instanceof ServerPlayer player)) return 0;
-        // TODO: pull real balance + upgrade levels from the island data system
-        int balance = player.getPersistentData().getInt("cinet_balance");
+        int balance = ShopCommands.getBalance(player);
         PacketDistributor.sendToPlayer(player, new IslandUpgradeDataPacket(balance, buildUpgrades(player, balance)));
         return 1;
     }
