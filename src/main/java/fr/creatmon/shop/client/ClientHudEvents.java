@@ -6,9 +6,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -95,9 +93,8 @@ public class ClientHudEvents {
         String pokStr = "◆ " + ClientBalance.caughtPokemon + " Pokémon";
 
         // ── Calcul de largeur ─────────────────────────────────────────
-        int FACE     = 16;
         int PAD      = 7;
-        int COL_GAP  = 12; // espace entre les deux colonnes
+        int COL_GAP  = 12;
 
         int wLeftJ  = font.width(cobStr);
         int wRightJ = font.width(creStr);
@@ -106,15 +103,14 @@ public class ClientHudEvents {
         int wLeft   = Math.max(wLeftJ, wLeftS);
         int wRight  = Math.max(wRightJ, wRightS);
 
-        // Header: face + name + (prestige)
-        int wHeader = FACE + 5 + font.width(name)
+        int wHeader = font.width(name)
             + (prestStr.isEmpty() ? 0 : COL_GAP + font.width(prestStr));
 
         int W = PAD + Math.max(wHeader, wLeft + COL_GAP + wRight) + PAD;
         W = Math.max(W, 180);
 
         // ── Hauteurs de lignes ────────────────────────────────────────
-        int HEADER_H = 22; // face 16 + 3 top + 3 bottom
+        int HEADER_H = 16;
         int ROW_H    = 16;
         int SEP      = 1;
         int panelH   = HEADER_H + SEP + ROW_H + SEP + ROW_H;
@@ -130,19 +126,15 @@ public class ClientHudEvents {
         border(g, px, py, W, panelH, GOLD_DIM);
 
         // ── Séparateurs horizontaux ───────────────────────────────────
-        g.fill(px + 1, py + HEADER_H,          px + W - 1, py + HEADER_H + SEP,          GOLD_DIM);
-        g.fill(px + 1, py + HEADER_H + SEP + ROW_H, px + W - 1, py + HEADER_H + SEP + ROW_H + SEP, GOLD_DIM);
+        g.fill(px + 1, py + HEADER_H,                    px + W - 1, py + HEADER_H + SEP,                    GOLD_DIM);
+        g.fill(px + 1, py + HEADER_H + SEP + ROW_H,      px + W - 1, py + HEADER_H + SEP + ROW_H + SEP,      GOLD_DIM);
 
         // ── Séparateur vertical (milieu des 2 lignes de données) ──────
         int midX = px + PAD + wLeft + COL_GAP / 2;
         g.fill(midX, py + HEADER_H + SEP, midX + SEP, py + panelH, GOLD_DIM);
 
-        // ── HEADER : face + nom + prestige ────────────────────────────
-        int faceY = py + (HEADER_H - FACE) / 2;
-        renderFace(g, p, px + PAD, faceY);
-
-        int nameX = px + PAD + FACE + 5;
-        g.drawString(font, name, nameX, py + (HEADER_H - 8) / 2, WHITE, false);
+        // ── HEADER : région + prestige ────────────────────────────────
+        g.drawString(font, name, px + PAD, py + (HEADER_H - 8) / 2, WHITE, false);
 
         if (!prestStr.isEmpty()) {
             int prestX = px + W - PAD - font.width(prestStr);
@@ -209,12 +201,6 @@ public class ClientHudEvents {
                 yield c >= 0 ? dim.substring(c + 1).replace('_', ' ') : dim;
             }
         };
-    }
-
-    private static void renderFace(GuiGraphics g, LocalPlayer p, int x, int y) {
-        ResourceLocation skin = p.getSkin().texture();
-        g.blit(skin, x, y, 16, 16, 8.0f, 8.0f, 8, 8, 64, 64);
-        g.blit(skin, x - 1, y - 1, 18, 18, 40.0f, 8.0f, 8, 8, 64, 64);
     }
 
     private static void border(GuiGraphics g, int x, int y, int w, int h, int c) {
