@@ -17,13 +17,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @EventBusSubscriber(modid = CreatmonShop.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
 public class AdminEvents {
 
-    private static final long CONFIRM_TIMEOUT_MS = 30_000L;
-    private static final Map<String, Long> pendingConfirm = new HashMap<>();
+    private static final Map<String, Boolean> pendingConfirm = new HashMap<>();
 
     // ── Préservation des données au respawn ───────────────────────────
 
@@ -62,14 +60,12 @@ public class AdminEvents {
                                 String arg = StringArgumentType.getString(ctx, "cible");
                                 var source = ctx.getSource();
                                 String confirmKey = source.getTextName() + ":" + arg;
-                                long now = System.currentTimeMillis();
-                                Long pending = pendingConfirm.get(confirmKey);
 
-                                if (pending == null || now - pending > CONFIRM_TIMEOUT_MS) {
-                                    pendingConfirm.put(confirmKey, now);
+                                if (!pendingConfirm.containsKey(confirmKey)) {
+                                    pendingConfirm.put(confirmKey, true);
                                     source.sendSuccess(() -> Component.literal(
                                         "§e[Admin] Confirme la remise à zéro des stats de §f" + arg +
-                                        " §een relançant la commande dans les 30 secondes."), false);
+                                        " §een relançant la même commande."), false);
                                     return 0;
                                 }
 
