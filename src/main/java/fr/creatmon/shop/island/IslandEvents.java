@@ -37,7 +37,7 @@ public class IslandEvents {
             int level = player.getPersistentData().getInt("island_upgrade_" + d.id());
             int cost  = d.costFor(level);
             return new IslandUpgradeDataPacket.UpgradeEntry(
-                d.id(), d.name(), d.icon(), level, d.maxLevel(), cost, playerBalance >= cost);
+                d.id(), d.name(), d.icon(), level, d.maxLevel(), cost, playerBalance >= cost, d.costs());
         }).toList();
     }
 
