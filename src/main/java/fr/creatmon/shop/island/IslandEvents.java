@@ -1,6 +1,7 @@
 package fr.creatmon.shop.island;
 
 import fr.creatmon.shop.CreatmonShop;
+import fr.creatmon.shop.ShopCommands;
 import fr.creatmon.shop.network.IslandOpenPacket;
 import fr.creatmon.shop.network.BalanceUtils;
 import fr.creatmon.shop.network.IslandPermsDataPacket;
@@ -136,10 +137,10 @@ public class IslandEvents {
             if (currentLevel >= def.maxLevel()) return;
 
             int cost    = def.costFor(currentLevel);
-            int balance = player.getPersistentData().getInt("cinet_balance");
+            int balance = ShopCommands.getBalance(player);
             if (balance < cost) return;
 
-            player.getPersistentData().putInt("cinet_balance", balance - cost);
+            ShopCommands.setBalance(player, balance - cost);
 
             if (def.id().equals("size")) {
                 // KubeJS gère l'expansion des barrières et incrémente island_level
@@ -151,8 +152,7 @@ public class IslandEvents {
                 player.getPersistentData().putInt("island_upgrade_" + def.id(), currentLevel + 1);
             }
 
-            BalanceUtils.sendSync(player);
-            int newBalance = player.getPersistentData().getInt("cinet_balance");
+            int newBalance = ShopCommands.getBalance(player);
             PacketDistributor.sendToPlayer(player, new IslandUpgradeDataPacket(newBalance, buildUpgrades(player, newBalance)));
         });
     }
