@@ -34,7 +34,12 @@ public class IslandEvents {
     // currentLevel = 0 partout tant que le système de données île n'est pas implémenté.
     private static List<IslandUpgradeDataPacket.UpgradeEntry> buildUpgrades(ServerPlayer player, int playerBalance) {
         return IslandUpgradeConfig.get().stream().map(d -> {
-            int level = player.getPersistentData().getInt("island_upgrade_" + d.id());
+            int level;
+            if (d.id().equals("size")) {
+                level = Math.max(0, player.getPersistentData().getInt("island_level") - 1);
+            } else {
+                level = player.getPersistentData().getInt("island_upgrade_" + d.id());
+            }
             int cost  = d.costFor(level);
             return new IslandUpgradeDataPacket.UpgradeEntry(
                 d.id(), d.name(), d.icon(), level, d.maxLevel(), cost, playerBalance >= cost, d.costs());
@@ -126,8 +131,12 @@ public class IslandEvents {
                 .findFirst().orElse(null);
             if (def == null) return;
 
-            String nbtKey = "island_upgrade_" + def.id();
-            int currentLevel = player.getPersistentData().getInt(nbtKey);
+            int currentLevel;
+            if (def.id().equals("size")) {
+                currentLevel = Math.max(0, player.getPersistentData().getInt("island_level") - 1);
+            } else {
+                currentLevel = player.getPersistentData().getInt("island_upgrade_" + def.id());
+            }
             if (currentLevel >= def.maxLevel()) return;
 
             int cost    = def.costFor(currentLevel);
@@ -135,7 +144,16 @@ public class IslandEvents {
             if (balance < cost) return;
 
             player.getPersistentData().putInt("cinet_balance", balance - cost);
-            player.getPersistentData().putInt(nbtKey, currentLevel + 1);
+
+            if (def.id().equals("size")) {
+                // KubeJS gère l'expansion des barrières et incrémente island_level
+                player.getServer().getCommands().performPrefixedCommand(
+                    player.createCommandSourceStack().withPermission(4),
+                    "is upgrade execute"
+                );
+            } else {
+                player.getPersistentData().putInt("island_upgrade_" + def.id(), currentLevel + 1);
+            }
 
             BalanceUtils.sendSync(player);
             int newBalance = player.getPersistentData().getInt("cinet_balance");
