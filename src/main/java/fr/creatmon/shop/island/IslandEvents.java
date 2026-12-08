@@ -46,13 +46,13 @@ public class IslandEvents {
             if (d.id().equals(overrideId)) {
                 level = overrideLevel;
             } else if (d.id().equals("size")) {
-                level = Math.max(0, player.getPersistentData().getInt("island_level") - 1);
+                level = Math.max(1, player.getPersistentData().getInt("island_level"));
             } else {
                 level = player.getPersistentData().getInt("island_upgrade_" + d.id());
             }
             int cost  = d.costFor(level);
             return new IslandUpgradeDataPacket.UpgradeEntry(
-                d.id(), d.name(), d.icon(), level, d.maxLevel(), cost, playerBalance >= cost, d.costs());
+                d.id(), d.name(), d.icon(), level, d.maxLevel(), cost, playerBalance >= cost, d.costs(), d.sizes());
         }).toList();
     }
 
@@ -163,7 +163,7 @@ public class IslandEvents {
 
             int currentLevel;
             if (def.id().equals("size")) {
-                currentLevel = Math.max(0, player.getPersistentData().getInt("island_level") - 1);
+                currentLevel = Math.max(1, player.getPersistentData().getInt("island_level"));
             } else {
                 currentLevel = player.getPersistentData().getInt("island_upgrade_" + def.id());
             }

@@ -11,7 +11,7 @@ import java.util.List;
 public record IslandUpgradeDataPacket(int balance, List<UpgradeEntry> upgrades) implements CustomPacketPayload {
 
     public record UpgradeEntry(String id, String name, String iconId,
-                               int currentLevel, int maxLevel, int cost, boolean canAfford, int[] costs) {}
+                               int currentLevel, int maxLevel, int cost, boolean canAfford, int[] costs, int[] sizes) {}
 
     public static final Type<IslandUpgradeDataPacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath("creatmon_gui", "island_upgrade_data"));
@@ -34,6 +34,8 @@ public record IslandUpgradeDataPacket(int balance, List<UpgradeEntry> upgrades) 
             buf.writeBoolean(e.canAfford());
             buf.writeVarInt(e.costs().length);
             for (int c : e.costs()) buf.writeVarInt(c);
+            buf.writeVarInt(e.sizes().length);
+            for (int s : e.sizes()) buf.writeVarInt(s);
         }
     }
 
@@ -47,7 +49,9 @@ public record IslandUpgradeDataPacket(int balance, List<UpgradeEntry> upgrades) 
             boolean canAfford = buf.readBoolean();
             int[] costs = new int[buf.readVarInt()];
             for (int j = 0; j < costs.length; j++) costs[j] = buf.readVarInt();
-            list.add(new UpgradeEntry(id, name, icon, curLvl, maxLvl, cost, canAfford, costs));
+            int[] sizes = new int[buf.readVarInt()];
+            for (int j = 0; j < sizes.length; j++) sizes[j] = buf.readVarInt();
+            list.add(new UpgradeEntry(id, name, icon, curLvl, maxLvl, cost, canAfford, costs, sizes));
         }
         return new IslandUpgradeDataPacket(balance, list);
     }
