@@ -44,6 +44,8 @@ public class ClientPacketHandlers {
             ClientBalance.value          = pkt.balance();
             ClientBalance.caughtPokemon  = pkt.caughtPokemon();
             ClientBalance.islandOwner    = pkt.islandOwner();
+            ClientBalance.islandLevel    = pkt.islandLevel();
+            ClientBalance.islandSize     = pkt.islandSize();
             ClientBalance.initialized    = true;
             var mc = Minecraft.getInstance();
             if (mc.screen instanceof ShopScreen s)

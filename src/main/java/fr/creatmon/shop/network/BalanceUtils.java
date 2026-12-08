@@ -6,9 +6,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class BalanceUtils {
 
     public static void sendSync(ServerPlayer player) {
-        int    bal         = player.getPersistentData().getInt("cinet_balance");
-        int    caught      = player.getPersistentData().getInt("caught_pokemon");
-        String islandOwner = player.getPersistentData().getString("island_owner");
-        PacketDistributor.sendToPlayer(player, new BalanceSyncPacket(bal, caught, islandOwner));
+        var data = player.getPersistentData();
+        int    bal         = data.getInt("cinet_balance");
+        int    caught      = data.getInt("caught_pokemon");
+        String islandOwner = data.getString("island_owner");
+        int    islandLevel = data.getInt("island_level");
+        int    islandSize  = data.getInt("island_size");
+        PacketDistributor.sendToPlayer(player, new BalanceSyncPacket(bal, caught, islandOwner, islandLevel, islandSize));
     }
 }
