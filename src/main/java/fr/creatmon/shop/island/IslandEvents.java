@@ -112,12 +112,8 @@ public class IslandEvents {
 
     private static int sendPerms(CommandSourceStack ctx) {
         if (!(ctx.getEntity() instanceof ServerPlayer player)) return 0;
-        List<String> names = ctx.getServer()
-            .getPlayerList().getPlayers().stream()
-            .map(p -> p.getName().getString())
-            .sorted()
-            .toList();
-        // TODO: pull real permission state from the island data system
+        // No island member system yet — only the owner
+        List<String> names = List.of(player.getName().getString());
         PacketDistributor.sendToPlayer(player, new IslandPermsDataPacket(names, buildPerms()));
         return 1;
     }
@@ -164,12 +160,8 @@ public class IslandEvents {
     public static void handlePlayerPermsRequest(IslandPlayerPermsRequestPacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
-            List<String> names = player.getServer()
-                .getPlayerList().getPlayers().stream()
-                .map(p -> p.getName().getString())
-                .sorted()
-                .toList();
-            // TODO: charger les vraies permissions du joueur depuis le système île
+            // No island member system yet — only the owner
+            List<String> names = List.of(player.getName().getString());
             var perms = buildPerms().stream()
                 .map(e -> new IslandPermsDataPacket.PermEntry(e.id(), e.name(), false, false))
                 .toList();
