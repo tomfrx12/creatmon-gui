@@ -34,9 +34,16 @@ public class IslandEvents {
     // Construit la liste d'entrées pour le packet à partir de la config JSON.
     // currentLevel = 0 partout tant que le système de données île n'est pas implémenté.
     private static List<IslandUpgradeDataPacket.UpgradeEntry> buildUpgrades(ServerPlayer player, int playerBalance) {
+        return buildUpgrades(player, playerBalance, null, -1);
+    }
+
+    private static List<IslandUpgradeDataPacket.UpgradeEntry> buildUpgrades(ServerPlayer player, int playerBalance,
+                                                                              String overrideId, int overrideLevel) {
         return IslandUpgradeConfig.get().stream().map(d -> {
             int level;
-            if (d.id().equals("size")) {
+            if (d.id().equals(overrideId)) {
+                level = overrideLevel;
+            } else if (d.id().equals("size")) {
                 level = Math.max(0, player.getPersistentData().getInt("island_level") - 1);
             } else {
                 level = player.getPersistentData().getInt("island_upgrade_" + d.id());
@@ -142,18 +149,21 @@ public class IslandEvents {
 
             ShopCommands.setBalance(player, balance - cost);
 
+            int newBalance = ShopCommands.getBalance(player);
             if (def.id().equals("size")) {
-                // KubeJS gère l'expansion des barrières et incrémente island_level
+                // KubeJS gère l'expansion des barrières et incrémente island_level (job PENDING ~40 ticks)
+                // On envoie le packet avec le niveau optimiste (currentLevel+1) pour éviter l'affichage décalé
                 player.getServer().getCommands().performPrefixedCommand(
                     player.createCommandSourceStack().withPermission(4),
                     "is upgrade execute"
                 );
+                PacketDistributor.sendToPlayer(player, new IslandUpgradeDataPacket(newBalance,
+                    buildUpgrades(player, newBalance, "size", currentLevel + 1)));
             } else {
                 player.getPersistentData().putInt("island_upgrade_" + def.id(), currentLevel + 1);
+                PacketDistributor.sendToPlayer(player, new IslandUpgradeDataPacket(newBalance,
+                    buildUpgrades(player, newBalance)));
             }
-
-            int newBalance = ShopCommands.getBalance(player);
-            PacketDistributor.sendToPlayer(player, new IslandUpgradeDataPacket(newBalance, buildUpgrades(player, newBalance)));
         });
     }
 
