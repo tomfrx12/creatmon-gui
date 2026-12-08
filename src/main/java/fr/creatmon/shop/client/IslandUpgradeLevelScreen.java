@@ -105,6 +105,9 @@ public class IslandUpgradeLevelScreen extends Screen {
         g.pose().scale(2f, 2f, 1f);
         g.drawString(font, curRoman, 0, 0, maxed ? GREEN : GOLD, false);
         g.pose().popPose();
+        String curSize = sizeLabel(currentLevel);
+        if (!curSize.isEmpty())
+            g.drawString(font, curSize, x + PAD + 8, topY + 42, maxed ? GREEN : GRAY, false);
         String curSub = "Solde : " + formatCost(balance);
         g.drawString(font, curSub, x + PAD + 8, topY + TOP_H - 16 - 14, WHITE, false);
 
@@ -129,6 +132,9 @@ public class IslandUpgradeLevelScreen extends Screen {
             g.pose().scale(2f, 2f, 1f);
             g.drawString(font, nextRoman, 0, 0, WHITE, false);
             g.pose().popPose();
+            String nextSize = sizeLabel(nextLevel);
+            if (!nextSize.isEmpty())
+                g.drawString(font, nextSize, rightX + 8, topY + 42, GRAY, false);
 
             String costStr = "Prix : " + formatCost(nextCost);
             g.drawString(font, costStr, rightX + 8, topY + TOP_H - 16 - 14,
@@ -197,6 +203,11 @@ public class IslandUpgradeLevelScreen extends Screen {
         g.pose().scale(1.5f, 1.5f, 1f);
         g.drawString(font, roman, 0, 0, romanColor, false);
         g.pose().popPose();
+
+        // Taille de l'île pour ce niveau
+        String sizeStr = sizeLabel(lvl);
+        if (!sizeStr.isEmpty())
+            g.drawString(font, sizeStr, cx + 6, cy + 26, done ? GREEN : (current ? GOLD : GRAY), false);
 
         // Badge FAIT
         if (done && !current) {
@@ -284,6 +295,13 @@ public class IslandUpgradeLevelScreen extends Screen {
 
     private static String toRoman(int n) {
         return (n >= 0 && n < ROMANS.length) ? ROMANS[n] : String.valueOf(n);
+    }
+
+    private String sizeLabel(int level) {
+        int[] sizes = entry.sizes();
+        int idx = level - 1;
+        if (sizes == null || idx < 0 || idx >= sizes.length || sizes[idx] == 0) return "";
+        return sizes[idx] + "x" + sizes[idx];
     }
 
     private static String formatCost(int cost) {
