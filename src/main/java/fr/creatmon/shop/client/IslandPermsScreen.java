@@ -139,15 +139,23 @@ public class IslandPermsScreen extends Screen {
         // Vertical separator between columns
         if (!leftCol) g.fill(cx, cy + 3, cx + 1, cy + ROW_H - 3, GOLD_DIM);
 
-        int px = cx + (leftCol ? 8 : 10);
-        g.drawString(font, e.name(), px, cy + (ROW_H - 8) / 2, WHITE, false);
-
-        // ← [ROLENAME] →
+        // ← [ROLENAME] → positions (computed first for label clipping)
         IslandRole role = IslandRole.fromLevel(e.minRole());
         int pillRight  = cx + cw - (leftCol ? 6 : 4);
         int pillLeft   = pillRight - PILL_W;
         int arrLX      = pillLeft - ARR_W - 2;
         int arrRX      = pillRight + 2;
+
+        // Label clipped to available space before the left arrow
+        int px       = cx + (leftCol ? 8 : 10);
+        int labelMax = arrLX - px - 6;
+        String label = e.name();
+        if (font.width(label) > labelMax) {
+            while (!label.isEmpty() && font.width(label + "…") > labelMax)
+                label = label.substring(0, label.length() - 1);
+            label += "…";
+        }
+        g.drawString(font, label, px, cy + (ROW_H - 8) / 2, WHITE, false);
         int pillY      = cy + (ROW_H - 14) / 2;
 
         // Pill background
