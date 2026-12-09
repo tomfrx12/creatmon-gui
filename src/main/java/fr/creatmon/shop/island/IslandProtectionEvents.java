@@ -8,6 +8,8 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.AnvilBlock;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -42,8 +44,12 @@ public class IslandProtectionEvents {
         // Protection spawn : seaux et signes
         if (isSpawn(player) && !AdminUtils.isAdmin(player.createCommandSourceStack())) {
             var blockEntity = player.serverLevel().getBlockEntity(event.getHitVec().getBlockPos());
+            var block = player.serverLevel().getBlockState(event.getHitVec().getBlockPos()).getBlock();
             var item = event.getItemStack().getItem();
-            if (blockEntity instanceof SignBlockEntity || item instanceof BucketItem) {
+            if (blockEntity instanceof SignBlockEntity
+                    || blockEntity instanceof HopperBlockEntity
+                    || block instanceof AnvilBlock
+                    || item instanceof BucketItem) {
                 event.setCanceled(true);
                 return;
             }
