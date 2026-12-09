@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import fr.creatmon.shop.AdminUtils;
 import fr.creatmon.shop.CreatmonShop;
 import fr.creatmon.shop.network.PassSyncPacket;
 import net.minecraft.commands.CommandSourceStack;
@@ -56,42 +57,13 @@ public class PassEvents {
             .executes(ctx -> open(ctx, null))
             .then(Commands.literal("cobblemon").executes(ctx -> open(ctx, PassConfig.COBBLEMON)))
             .then(Commands.literal("create").executes(ctx -> open(ctx, PassConfig.CREATE)))
-            .then(Commands.literal("reload")
-                .requires(src -> src.hasPermission(2))
-                .executes(ctx -> {
-                    String err = PassConfig.load();
-                    if (err != null) {
-                        ctx.getSource().sendFailure(Component.literal(
-                            "[Pass] creatmon_pass.json invalide, ancienne config conservée : " + err));
-                        return 0;
-                    }
-                    ctx.getSource().getServer().getPlayerList().getPlayers()
-                        .forEach(p -> sendSync(p, false, null));
-                    ctx.getSource().sendSuccess(() -> Component.literal("§a[Pass] Configuration rechargée."), true);
-                    return 1;
-                }))
             .then(Commands.literal("xp")
-                .requires(src -> src.hasPermission(2))
+                .requires(AdminUtils::isAdmin)
                 .then(Commands.argument("target", EntityArgument.player())
                     .then(Commands.argument("track", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(PassConfig.TRACK_IDS, b))
                         .then(Commands.argument("amount", IntegerArgumentType.integer(1))
-                            .executes(PassEvents::giveXp)))))
-            .then(Commands.literal("reset")
-                .requires(src -> src.hasPermission(2))
-                .then(Commands.argument("target", EntityArgument.player())
-                    .then(Commands.argument("track", StringArgumentType.word())
-                        .suggests((c, b) -> SharedSuggestionProvider.suggest(PassConfig.TRACK_IDS, b))
-                        .executes(ctx -> {
-                            ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
-                            String track = StringArgumentType.getString(ctx, "track");
-                            if (PassConfig.get(track) == null) return badTrack(ctx);
-                            PassData.reset(target, track);
-                            sendSync(target, false, null);
-                            ctx.getSource().sendSuccess(() -> Component.literal(
-                                "§a[Pass] Progression " + track + " réinitialisée pour §f" + target.getName().getString()), true);
-                            return 1;
-                        }))));
+                            .executes(PassEvents::giveXp)))));
     }
 
     private static int open(CommandContext<CommandSourceStack> ctx, String track) {

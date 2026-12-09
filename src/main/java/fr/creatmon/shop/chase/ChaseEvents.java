@@ -1,5 +1,6 @@
 package fr.creatmon.shop.chase;
 
+import fr.creatmon.shop.AdminUtils;
 import fr.creatmon.shop.CreatmonShop;
 import fr.creatmon.shop.network.ChaseSyncPacket;
 import net.minecraft.commands.Commands;
@@ -37,7 +38,7 @@ public class ChaseEvents {
                     return 1;
                 })
                 .then(Commands.literal("reload")
-                    .requires(src -> src.hasPermission(2))
+                    .requires(AdminUtils::isAdmin)
                     .executes(ctx -> {
                         ChaseData.generateNew();
                         MinecraftServer server = ctx.getSource().getServer();

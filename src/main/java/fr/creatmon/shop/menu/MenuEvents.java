@@ -34,18 +34,7 @@ public class MenuEvents {
                 open(player);
                 return 1;
             })
-            .then(Commands.literal("reload")
-                .requires(src -> src.hasPermission(2))
-                .executes(ctx -> {
-                    String err = MenuConfig.load();
-                    if (err != null) {
-                        ctx.getSource().sendFailure(Component.literal(
-                            "[Menu] creatmon_menu.json invalide, ancienne config conservée : " + err));
-                        return 0;
-                    }
-                    ctx.getSource().sendSuccess(() -> Component.literal("§a[Menu] Configuration rechargée."), true);
-                    return 1;
-                })));
+        );
     }
 
     public static void open(ServerPlayer player) {

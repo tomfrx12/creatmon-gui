@@ -1,5 +1,6 @@
 package fr.creatmon.shop.craft;
 
+import fr.creatmon.shop.AdminUtils;
 import fr.creatmon.shop.CreatmonShop;
 import fr.creatmon.shop.network.CraftSyncPacket;
 import net.minecraft.commands.Commands;
@@ -43,7 +44,7 @@ public class CraftEvents {
                     return 1;
                 })
                 .then(Commands.literal("reload")
-                    .requires(src -> src.hasPermission(2))
+                    .requires(AdminUtils::isAdmin)
                     .executes(ctx -> {
                         CraftData.generateNew();
                         MinecraftServer server = ctx.getSource().getServer();
