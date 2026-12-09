@@ -15,8 +15,10 @@ import fr.creatmon.shop.network.IslandUpgradeActionPacket;
 import fr.creatmon.shop.network.IslandUpgradeDataPacket;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -28,19 +30,21 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @EventBusSubscriber(modid = CreatmonShop.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
 public class IslandEvents {
 
+    private static final Map<String, String> pendingInvites = new HashMap<>();
+    // key = target player name, value = owner name
+
     @SubscribeEvent
     public static void onServerStarting(ServerStartingEvent event) {
         IslandUpgradeConfig.load();
     }
 
-    // Construit la liste d'entrées pour le packet à partir de la config JSON.
-    // currentLevel = 0 partout tant que le système de données île n'est pas implémenté.
     private static List<IslandUpgradeDataPacket.UpgradeEntry> buildUpgrades(ServerPlayer player, int playerBalance) {
         return buildUpgrades(player, playerBalance, null, -1);
     }
@@ -56,7 +60,7 @@ public class IslandEvents {
             } else {
                 level = player.getPersistentData().getInt("island_upgrade_" + d.id());
             }
-            int cost  = d.costFor(level);
+            int cost = d.costFor(level);
             return new IslandUpgradeDataPacket.UpgradeEntry(
                 d.id(), d.name(), d.icon(), level, d.maxLevel(), cost, playerBalance >= cost, d.costs(), d.sizes());
         }).toList();
@@ -110,21 +114,90 @@ public class IslandEvents {
                     .executes(ctx -> sendPerms(ctx.getSource())))
                 .then(Commands.literal("perms")
                     .executes(ctx -> sendPerms(ctx.getSource())))
+                .then(Commands.literal("perm")
+                    .executes(ctx -> sendPerms(ctx.getSource())))
 
-                // /is invite <joueur>
+                // /is invite <joueur> — envoie une invitation avec boutons Accepter/Refuser
                 .then(Commands.literal("invite")
                     .then(Commands.argument("joueur", StringArgumentType.word())
                         .executes(ctx -> {
                             if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
                             String targetName = StringArgumentType.getString(ctx, "joueur");
-                            IslandDataStore store = IslandDataStore.get(ctx.getSource().getServer());
                             String ownerName = player.getName().getString();
-                            store.setMemberRole(ownerName, targetName, IslandRole.MEMBRE.level);
-                            player.sendSystemMessage(Component.literal("§a[Île] §f" + targetName + " §aajouté comme membre."));
+
+                            if (!player.getPersistentData().contains("island_owns")) {
+                                player.sendSystemMessage(Component.literal("§cVous devez posséder une île pour inviter des joueurs."));
+                                return 0;
+                            }
+                            if (targetName.equals(ownerName)) {
+                                player.sendSystemMessage(Component.literal("§cVous ne pouvez pas vous inviter vous-même."));
+                                return 0;
+                            }
                             ServerPlayer target = ctx.getSource().getServer().getPlayerList().getPlayerByName(targetName);
-                            if (target != null) target.sendSystemMessage(Component.literal("§a[Île] Vous avez été invité sur l'île de §f" + ownerName + "§a."));
+                            if (target == null) {
+                                player.sendSystemMessage(Component.literal("§c" + targetName + " n'est pas connecté."));
+                                return 0;
+                            }
+
+                            pendingInvites.put(targetName, ownerName);
+
+                            var accept = Component.literal(" §a[✓ Accepter]").withStyle(s ->
+                                s.withColor(ChatFormatting.GREEN).withBold(true)
+                                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/is accept")));
+                            var decline = Component.literal(" §c[✗ Refuser]").withStyle(s ->
+                                s.withColor(ChatFormatting.RED).withBold(true)
+                                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/is decline")));
+                            var msg = Component.literal("§6[Île] §f" + ownerName + " §6vous invite sur son île.");
+                            target.sendSystemMessage(msg.copy().append(accept).append(decline));
+
+                            player.sendSystemMessage(Component.literal("§a[Île] Invitation envoyée à §f" + targetName + "§a."));
                             return 1;
                         })))
+
+                // /is accept — accepter une invitation en attente
+                .then(Commands.literal("accept")
+                    .executes(ctx -> {
+                        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                        String playerName = player.getName().getString();
+                        String ownerName = pendingInvites.get(playerName);
+                        if (ownerName == null) {
+                            player.sendSystemMessage(Component.literal("§cAucune invitation en cours."));
+                            return 0;
+                        }
+                        if (player.getPersistentData().contains("island_owns")) {
+                            player.sendSystemMessage(Component.literal(
+                                "§cVous devez supprimer votre île avant de rejoindre celle d'un autre joueur."));
+                            return 0;
+                        }
+                        pendingInvites.remove(playerName);
+                        IslandDataStore store = IslandDataStore.get(ctx.getSource().getServer());
+                        store.setMemberRole(ownerName, playerName, IslandRole.MEMBRE.level);
+                        try {
+                            ctx.getSource().getServer().getCommands().getDispatcher()
+                                .execute("is setmember " + playerName + " " + ownerName,
+                                    ctx.getSource().getServer().createCommandSourceStack().withPermission(4));
+                        } catch (Exception ignored) {}
+                        player.sendSystemMessage(Component.literal("§a[Île] Vous avez rejoint l'île de §f" + ownerName + "§a !"));
+                        ServerPlayer owner = ctx.getSource().getServer().getPlayerList().getPlayerByName(ownerName);
+                        if (owner != null) owner.sendSystemMessage(Component.literal("§a[Île] §f" + playerName + " §aa rejoint votre île !"));
+                        return 1;
+                    }))
+
+                // /is decline — refuser une invitation
+                .then(Commands.literal("decline")
+                    .executes(ctx -> {
+                        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                        String playerName = player.getName().getString();
+                        String ownerName = pendingInvites.remove(playerName);
+                        if (ownerName == null) {
+                            player.sendSystemMessage(Component.literal("§cAucune invitation en cours."));
+                            return 0;
+                        }
+                        player.sendSystemMessage(Component.literal("§7[Île] Invitation refusée."));
+                        ServerPlayer owner = ctx.getSource().getServer().getPlayerList().getPlayerByName(ownerName);
+                        if (owner != null) owner.sendSystemMessage(Component.literal("§e[Île] §f" + playerName + " §ea refusé votre invitation."));
+                        return 1;
+                    }))
 
                 // /is kick <joueur>
                 .then(Commands.literal("kick")
@@ -135,6 +208,11 @@ public class IslandEvents {
                             IslandDataStore store = IslandDataStore.get(ctx.getSource().getServer());
                             String ownerName = player.getName().getString();
                             store.removeMember(ownerName, targetName);
+                            try {
+                                ctx.getSource().getServer().getCommands().getDispatcher()
+                                    .execute("is clearmember " + targetName,
+                                        ctx.getSource().getServer().createCommandSourceStack().withPermission(4));
+                            } catch (Exception ignored) {}
                             player.sendSystemMessage(Component.literal("§e[Île] §f" + targetName + " §eexpulsé de l'île."));
                             ServerPlayer target = ctx.getSource().getServer().getPlayerList().getPlayerByName(targetName);
                             if (target != null) target.sendSystemMessage(Component.literal("§e[Île] Vous avez été expulsé de l'île de §f" + ownerName + "§e."));
@@ -167,8 +245,6 @@ public class IslandEvents {
                             }))))
 
                 // /is data <name> <level> <size> <owner|none>  [OP2]
-                // Appelé par KubeJS via runCommandSilent pour écrire island_level/size/owner
-                // directement dans getPersistentData() Java et déclencher le sync HUD.
                 .then(Commands.literal("data")
                     .requires(AdminUtils::isAdmin)
                     .then(Commands.argument("target", StringArgumentType.word())
@@ -190,6 +266,28 @@ public class IslandEvents {
                                         BalanceUtils.sendSync(target);
                                         return 1;
                                     }))))))
+
+                // /is setowned <player>  [admin] — marque qu'un joueur possède une île
+                .then(Commands.literal("setowned")
+                    .requires(AdminUtils::isAdmin)
+                    .then(Commands.argument("target", StringArgumentType.word())
+                        .executes(ctx -> {
+                            String name = StringArgumentType.getString(ctx, "target");
+                            ServerPlayer t = ctx.getSource().getServer().getPlayerList().getPlayerByName(name);
+                            if (t != null) t.getPersistentData().putByte("island_owns", (byte) 1);
+                            return 1;
+                        })))
+
+                // /is clearowned <player>  [admin] — efface le flag de propriété
+                .then(Commands.literal("clearowned")
+                    .requires(AdminUtils::isAdmin)
+                    .then(Commands.argument("target", StringArgumentType.word())
+                        .executes(ctx -> {
+                            String name = StringArgumentType.getString(ctx, "target");
+                            ServerPlayer t = ctx.getSource().getServer().getPlayerList().getPlayerByName(name);
+                            if (t != null) t.getPersistentData().remove("island_owns");
+                            return 1;
+                        })))
 
         );
     }
@@ -255,8 +353,6 @@ public class IslandEvents {
 
             int newBalance = BalanceCommands.getBalance(player);
             if (def.id().equals("size")) {
-                // KubeJS gère l'expansion des barrières et incrémente island_level (job PENDING ~40 ticks)
-                // On envoie le packet avec le niveau optimiste (currentLevel+1) pour éviter l'affichage décalé
                 player.getServer().getCommands().performPrefixedCommand(
                     player.createCommandSourceStack().withPermission(4),
                     "is upgrade execute"

@@ -17,7 +17,7 @@ public enum IslandPerm {
     PARAMETRES       ("parametres",        "Paramètres d'île",         IslandRole.CO_FONDATEUR),
     SPAWN_ILE        ("spawn_ile",         "Point d'apparition",       IslandRole.CO_FONDATEUR),
     RAMASSER         ("ramasser",          "Ramasser des objets",      IslandRole.VISITEUR),
-    UTILISATION      ("utilisation",       "Utilisation d'items",      IslandRole.VISITEUR);
+    UTILISATION      ("utilisation",       "Utilisation d'items",      IslandRole.MEMBRE);
 
     public final String id;
     public final String displayName;
