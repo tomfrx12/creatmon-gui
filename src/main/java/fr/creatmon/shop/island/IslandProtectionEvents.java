@@ -8,7 +8,10 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Items;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.AnvilBlock;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -48,11 +51,14 @@ public class IslandProtectionEvents {
             var blockEntity = player.serverLevel().getBlockEntity(event.getHitVec().getBlockPos());
             var block = player.serverLevel().getBlockState(event.getHitVec().getBlockPos()).getBlock();
             var item = event.getItemStack().getItem();
+            var blockId = BuiltInRegistries.BLOCK.getKey(block);
             if (blockEntity instanceof SignBlockEntity
                     || blockEntity instanceof HopperBlockEntity
                     || block instanceof AnvilBlock
                     || block instanceof DoorBlock
                     || block instanceof TrapDoorBlock
+                    || block instanceof BedBlock
+                    || isSpawnProtectedModBlock(blockId)
                     || item instanceof BucketItem) {
                 event.setCanceled(true);
                 return;
@@ -134,6 +140,21 @@ public class IslandProtectionEvents {
 
     private static boolean isSpawn(ServerPlayer player) {
         return player.level().dimension().location().toString().contains("spawn");
+    }
+
+    private static boolean isSpawnProtectedModBlock(ResourceLocation id) {
+        if (id == null) return false;
+        String s = id.toString();
+        // Cobblemon
+        if (s.equals("cobblemon:display_case")) return true;
+        // Cobblefurnies (drawers ont un préfixe bois : oak_drawer, spruce_drawer, etc.)
+        if (s.startsWith("cobblefurnies:") && (s.contains("drawer") || s.contains("sink")
+                || s.contains("freezer") || s.contains("night_stand") || s.contains("nightstand"))) return true;
+        // Mega Showdown
+        if (s.contains(":pedestal")) return true;
+        // Create
+        if (s.equals("create:deployer") || s.equals("create:belt")) return true;
+        return false;
     }
 
     private static boolean needsCheck(ServerPlayer player) {
