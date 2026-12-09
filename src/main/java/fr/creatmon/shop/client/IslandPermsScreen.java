@@ -33,7 +33,7 @@ public class IslandPermsScreen extends Screen {
     private static final int LOCKED    = 0xFF556677;
 
     // ── Layout ────────────────────────────────────────────────────────────
-    private static final int W        = 404;
+    private static final int W        = 540;
     private static final int HEADER_H = 50;
     private static final int ROW_H    = 26;
     private static final int MAX_ROWS = 9;    // visible rows
