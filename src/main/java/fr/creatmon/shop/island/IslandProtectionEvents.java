@@ -3,7 +3,6 @@ package fr.creatmon.shop.island;
 import fr.creatmon.shop.AdminUtils;
 import fr.creatmon.shop.CreatmonShop;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Container;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Player;
@@ -38,7 +37,6 @@ public class IslandProtectionEvents {
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getHand() != InteractionHand.MAIN_HAND) return;
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
         // Protection spawn : seaux et signes
@@ -61,7 +59,6 @@ public class IslandProtectionEvents {
     // Seaux utilisés en l'air (pas sur un bloc précis)
     @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        if (event.getHand() != InteractionHand.MAIN_HAND) return;
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
         // Protection spawn : seaux en l'air
