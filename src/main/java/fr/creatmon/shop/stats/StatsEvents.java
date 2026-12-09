@@ -1,7 +1,7 @@
 package fr.creatmon.shop.stats;
 
 import fr.creatmon.shop.CreatmonShop;
-import fr.creatmon.shop.ShopCommands;
+import fr.creatmon.shop.BalanceCommands;
 import fr.creatmon.shop.network.StatsSyncPacket;
 import fr.creatmon.shop.pass.PassEvents;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +22,7 @@ public class StatsEvents {
                 if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
                 var s = player.getStats();
                 PacketDistributor.sendToPlayer(player, new StatsSyncPacket(
-                    ShopCommands.getBalance(player),
+                    BalanceCommands.getBalance(player),
                     s.getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) / 20L,
                     s.getValue(Stats.CUSTOM.get(Stats.DEATHS)),
                     s.getValue(Stats.CUSTOM.get(Stats.MOB_KILLS)),
