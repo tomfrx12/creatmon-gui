@@ -5,7 +5,9 @@ import fr.creatmon.shop.CreatmonShop;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Container;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -42,8 +44,42 @@ public class IslandProtectionEvents {
         if (!checkPerm(player, perm)) event.setCanceled(true);
     }
 
+    // Seaux utilisés en l'air (pas sur un bloc précis)
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!needsCheck(player)) return;
+        var item = event.getItemStack().getItem();
+        if (item == Items.WATER_BUCKET || item == Items.LAVA_BUCKET || item == Items.BUCKET
+                || item == Items.POWDER_SNOW_BUCKET) {
+            if (!checkPerm(player, IslandPerm.UTILISATION)) event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onEntityAttack(LivingIncomingDamageEvent event) {
+        String dim = event.getEntity().level().dimension().location().toString();
+
+        // Pas de PvP au spawn
+        if (event.getEntity() instanceof Player && event.getSource().getEntity() instanceof Player) {
+            if (dim.contains("spawn")) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+
+        // Pas de dégâts de lave/feu dans le monde ressource (overworld)
+        if (dim.contains("overworld")) {
+            if (event.getSource().is(DamageTypes.LAVA)
+                    || event.getSource().is(DamageTypes.IN_FIRE)
+                    || event.getSource().is(DamageTypes.ON_FIRE)) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+
+        // Protection île : dégâts aux mobs
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         if (event.getEntity() instanceof Player) return;
         if (!needsCheck(player)) return;
