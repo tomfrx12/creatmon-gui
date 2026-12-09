@@ -7,7 +7,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.Container;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -38,6 +40,18 @@ public class IslandProtectionEvents {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+
+        // Protection spawn : seaux et signes
+        if (isSpawn(player) && !AdminUtils.isAdmin(player.createCommandSourceStack())) {
+            var blockEntity = player.serverLevel().getBlockEntity(event.getHitVec().getBlockPos());
+            var item = event.getItemStack().getItem();
+            if (blockEntity instanceof SignBlockEntity || item instanceof BucketItem) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+
+        // Protection île
         if (!needsCheck(player)) return;
         var blockEntity = player.serverLevel().getBlockEntity(event.getHitVec().getBlockPos());
         IslandPerm perm = (blockEntity instanceof Container) ? IslandPerm.COFFRES : IslandPerm.UTILISATION;
@@ -49,10 +63,19 @@ public class IslandProtectionEvents {
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+
+        // Protection spawn : seaux en l'air
+        if (isSpawn(player) && !AdminUtils.isAdmin(player.createCommandSourceStack())) {
+            if (event.getItemStack().getItem() instanceof BucketItem) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+
+        // Protection île : seaux en l'air
         if (!needsCheck(player)) return;
         var item = event.getItemStack().getItem();
-        if (item == Items.WATER_BUCKET || item == Items.LAVA_BUCKET || item == Items.BUCKET
-                || item == Items.POWDER_SNOW_BUCKET) {
+        if (item instanceof BucketItem) {
             if (!checkPerm(player, IslandPerm.UTILISATION)) event.setCanceled(true);
         }
     }
@@ -101,6 +124,10 @@ public class IslandProtectionEvents {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private static boolean isSpawn(ServerPlayer player) {
+        return player.level().dimension().location().toString().contains("spawn");
+    }
 
     private static boolean needsCheck(ServerPlayer player) {
         if (!player.level().dimension().location().toString().contains("islands")) return false;
