@@ -141,7 +141,7 @@ public class IslandPermsScreen extends Screen {
 
         // ← [ROLENAME] → positions (computed first for label clipping)
         IslandRole role = IslandRole.fromLevel(e.minRole());
-        int pillRight  = cx + cw - (leftCol ? 6 : 4);
+        int pillRight  = cx + cw - 18;
         int pillLeft   = pillRight - PILL_W;
         int arrLX      = pillLeft - ARR_W - 2;
         int arrRX      = pillRight + 2;
@@ -289,7 +289,7 @@ public class IslandPermsScreen extends Screen {
                     PermEntry e = perms.get(idx);
                     int cw     = COL_W;
                     int cx     = x + col * cw;
-                    int pillRight = cx + cw - (col == 0 ? 6 : 4);
+                    int pillRight = cx + cw - 18;
                     int pillLeft  = pillRight - PILL_W;
                     int arrLX     = pillLeft - ARR_W - 2;
                     int arrRX     = pillRight + 2;

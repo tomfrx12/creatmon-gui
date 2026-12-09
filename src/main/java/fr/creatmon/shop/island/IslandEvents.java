@@ -125,7 +125,9 @@ public class IslandEvents {
                             String targetName = StringArgumentType.getString(ctx, "joueur");
                             String ownerName = player.getName().getString();
 
-                            if (!player.getPersistentData().contains("island_owns")) {
+                            boolean hasIsland = player.getPersistentData().contains("island_owns")
+                                || player.getPersistentData().getInt("island_level") >= 1;
+                            if (!hasIsland) {
                                 player.sendSystemMessage(Component.literal("§cVous devez posséder une île pour inviter des joueurs."));
                                 return 0;
                             }
@@ -261,8 +263,14 @@ public class IslandEvents {
                                         String owner = StringArgumentType.getString(ctx, "owner");
                                         target.getPersistentData().putInt("island_level", level);
                                         target.getPersistentData().putInt("island_size",  size);
-                                        target.getPersistentData().putString("island_owner",
-                                            "none".equals(owner) ? "" : owner);
+                                        String resolvedOwner = "none".equals(owner) ? "" : owner;
+                                        target.getPersistentData().putString("island_owner", resolvedOwner);
+                                        // Auto-réparer island_owns : si level >= 1 et owner == player, le joueur possède une île
+                                        if (level >= 1 && resolvedOwner.equals(target.getName().getString())) {
+                                            target.getPersistentData().putByte("island_owns", (byte) 1);
+                                        } else if (resolvedOwner.isEmpty()) {
+                                            target.getPersistentData().remove("island_owns");
+                                        }
                                         BalanceUtils.sendSync(target);
                                         return 1;
                                     }))))))
