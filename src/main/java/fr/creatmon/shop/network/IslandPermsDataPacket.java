@@ -8,15 +8,14 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Envoyé par le serveur quand le joueur ouvre /is perms.
- * Contient la liste des joueurs dont on peut modifier les permissions,
- * plus les entrées de permissions disponibles (mêmes pour tous).
- */
-public record IslandPermsDataPacket(List<String> playerNames,
-                                    List<PermEntry> permDefs) implements CustomPacketPayload {
+public record IslandPermsDataPacket(
+    boolean isOwner,
+    List<PermEntry> perms,
+    List<MemberEntry> members
+) implements CustomPacketPayload {
 
-    public record PermEntry(String id, String name, boolean visitorHas, boolean memberHas) {}
+    public record PermEntry(String id, String name, int minRole) {}
+    public record MemberEntry(String name, int role) {}
 
     public static final Type<IslandPermsDataPacket> TYPE =
         new Type<>(ResourceLocation.fromNamespaceAndPath("creatmon_gui", "island_perms_data"));
@@ -27,25 +26,30 @@ public record IslandPermsDataPacket(List<String> playerNames,
     @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
     private static void encode(FriendlyByteBuf buf, IslandPermsDataPacket pkt) {
-        buf.writeVarInt(pkt.playerNames().size());
-        for (String s : pkt.playerNames()) buf.writeUtf(s);
-        buf.writeVarInt(pkt.permDefs().size());
-        for (PermEntry e : pkt.permDefs()) {
+        buf.writeBoolean(pkt.isOwner());
+        buf.writeVarInt(pkt.perms().size());
+        for (PermEntry e : pkt.perms()) {
             buf.writeUtf(e.id());
             buf.writeUtf(e.name());
-            buf.writeBoolean(e.visitorHas());
-            buf.writeBoolean(e.memberHas());
+            buf.writeVarInt(e.minRole());
+        }
+        buf.writeVarInt(pkt.members().size());
+        for (MemberEntry m : pkt.members()) {
+            buf.writeUtf(m.name());
+            buf.writeVarInt(m.role());
         }
     }
 
     private static IslandPermsDataPacket decode(FriendlyByteBuf buf) {
+        boolean isOwner = buf.readBoolean();
         int np = buf.readVarInt();
-        List<String> names = new ArrayList<>(np);
-        for (int i = 0; i < np; i++) names.add(buf.readUtf());
-        int ne = buf.readVarInt();
-        List<PermEntry> defs = new ArrayList<>(ne);
-        for (int i = 0; i < ne; i++)
-            defs.add(new PermEntry(buf.readUtf(), buf.readUtf(), buf.readBoolean(), buf.readBoolean()));
-        return new IslandPermsDataPacket(names, defs);
+        List<PermEntry> perms = new ArrayList<>(np);
+        for (int i = 0; i < np; i++)
+            perms.add(new PermEntry(buf.readUtf(), buf.readUtf(), buf.readVarInt()));
+        int nm = buf.readVarInt();
+        List<MemberEntry> members = new ArrayList<>(nm);
+        for (int i = 0; i < nm; i++)
+            members.add(new MemberEntry(buf.readUtf(), buf.readVarInt()));
+        return new IslandPermsDataPacket(isOwner, perms, members);
     }
 }
