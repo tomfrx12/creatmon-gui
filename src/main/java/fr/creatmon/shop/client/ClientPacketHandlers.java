@@ -134,4 +134,12 @@ public class ClientPacketHandlers {
         ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new IslandPlayersScreen(pkt.names())));
     }
 
+    public static void handleIslandBank(IslandBankDataPacket pkt, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            var mc = Minecraft.getInstance();
+            if (mc.screen instanceof IslandBankScreen screen) screen.onSync(pkt);
+            else mc.setScreen(new IslandBankScreen(pkt));
+        });
+    }
+
 }

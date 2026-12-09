@@ -3,6 +3,7 @@ package fr.creatmon.shop.island;
 import fr.creatmon.shop.CreatmonShop;
 import fr.creatmon.shop.AdminUtils;
 import fr.creatmon.shop.BalanceCommands;
+import fr.creatmon.shop.network.IslandBankDataPacket;
 import fr.creatmon.shop.network.IslandOpenPacket;
 import fr.creatmon.shop.network.BalanceUtils;
 import fr.creatmon.shop.network.IslandPermsDataPacket;
@@ -109,6 +110,11 @@ public class IslandEvents {
                     .executes(ctx -> sendUpgrade(ctx.getSource())))
                 .then(Commands.literal("up")
                     .executes(ctx -> sendUpgrade(ctx.getSource())))
+
+                .then(Commands.literal("banque")
+                    .executes(ctx -> sendBank(ctx.getSource())))
+                .then(Commands.literal("bank")
+                    .executes(ctx -> sendBank(ctx.getSource())))
 
                 .then(Commands.literal("permissions")
                     .executes(ctx -> sendPerms(ctx.getSource())))
@@ -298,6 +304,24 @@ public class IslandEvents {
                         })))
 
         );
+    }
+
+    private static int sendBank(CommandSourceStack ctx) {
+        if (!(ctx.getEntity() instanceof ServerPlayer player)) return 0;
+        String ownerName = player.getPersistentData().getString("island_owner");
+        boolean hasIsland = player.getPersistentData().contains("island_owns")
+            || player.getPersistentData().getInt("island_level") >= 1;
+        if (!hasIsland && ownerName.isEmpty()) {
+            player.sendSystemMessage(Component.literal("§cVous n'avez pas d'île."));
+            return 0;
+        }
+        String bankOwner = ownerName.isEmpty() ? player.getName().getString() : ownerName;
+        IslandDataStore store = IslandDataStore.get(player.getServer());
+        int personal = BalanceCommands.getBalance(player);
+        int bank     = store.getBankBalance(bankOwner);
+        boolean isOwner = bankOwner.equals(player.getName().getString());
+        PacketDistributor.sendToPlayer(player, new IslandBankDataPacket(personal, bank, isOwner));
+        return 1;
     }
 
     private static int sendUpgrade(CommandSourceStack ctx) {

@@ -2,6 +2,8 @@ package fr.creatmon.shop.network;
 
 import fr.creatmon.shop.CreatmonShop;
 import fr.creatmon.shop.island.IslandEvents;
+import fr.creatmon.shop.network.IslandBankActionPacket;
+import fr.creatmon.shop.network.IslandBankDataPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -64,6 +66,9 @@ public class ModPackets {
         registrar.playToServer(IslandPlayerPermsRequestPacket.TYPE, IslandPlayerPermsRequestPacket.CODEC, IslandEvents::handlePlayerPermsRequest);
         registrar.playToServer(IslandPlayerPermsTogglePacket.TYPE,  IslandPlayerPermsTogglePacket.CODEC,  IslandEvents::handlePlayerRoleToggle);
         registrar.playToClient(IslandPlayerPermsPacket.TYPE,        IslandPlayerPermsPacket.CODEC,        clientHandler("handleIslandPlayerPerms", IslandPlayerPermsPacket.class));
+        // Banque de l'île
+        registrar.playToClient(IslandBankDataPacket.TYPE,   IslandBankDataPacket.CODEC,   clientHandler("handleIslandBank", IslandBankDataPacket.class));
+        registrar.playToServer(IslandBankActionPacket.TYPE, IslandBankActionPacket.CODEC, IslandBankActionPacket::handle);
     }
 
     // Crée un handler client via réflexion : le nom de classe est une String,

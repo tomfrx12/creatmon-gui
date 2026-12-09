@@ -11,9 +11,11 @@ import java.util.Map;
 public class IslandDataStore extends SavedData {
 
     // ownerName → (memberName → roleLevel)
-    private final Map<String, Map<String, Integer>> members = new HashMap<>();
+    private final Map<String, Map<String, Integer>> members      = new HashMap<>();
     // ownerName → (permId → minRoleLevel)
-    private final Map<String, Map<String, Integer>> perms   = new HashMap<>();
+    private final Map<String, Map<String, Integer>> perms        = new HashMap<>();
+    // ownerName → bankBalance
+    private final Map<String, Integer>              bankBalances = new HashMap<>();
 
     public IslandDataStore() {}
 
@@ -35,6 +37,10 @@ public class IslandDataStore extends SavedData {
                 for (String permId : ownerTag.getAllKeys()) map.put(permId, ownerTag.getInt(permId));
                 perms.put(owner, map);
             }
+        }
+        if (tag.contains("bank")) {
+            CompoundTag bankTag = tag.getCompound("bank");
+            for (String owner : bankTag.getAllKeys()) bankBalances.put(owner, bankTag.getInt(owner));
         }
     }
 
@@ -63,7 +69,23 @@ public class IslandDataStore extends SavedData {
             allPerms.put(entry.getKey(), ownerTag);
         }
         tag.put("perms", allPerms);
+
+        CompoundTag bankTag = new CompoundTag();
+        for (var entry : bankBalances.entrySet()) bankTag.putInt(entry.getKey(), entry.getValue());
+        tag.put("bank", bankTag);
         return tag;
+    }
+
+    // ── Bank ─────────────────────────────────────────────────────────────────
+
+    public int getBankBalance(String owner) {
+        return bankBalances.getOrDefault(owner, 0);
+    }
+
+    public void setBankBalance(String owner, int amount) {
+        if (amount <= 0) bankBalances.remove(owner);
+        else bankBalances.put(owner, amount);
+        setDirty();
     }
 
     // ── Members ──────────────────────────────────────────────────────────────
