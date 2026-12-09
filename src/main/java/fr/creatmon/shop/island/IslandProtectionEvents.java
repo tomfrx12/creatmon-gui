@@ -9,6 +9,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.AnvilBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -49,6 +51,8 @@ public class IslandProtectionEvents {
             if (blockEntity instanceof SignBlockEntity
                     || blockEntity instanceof HopperBlockEntity
                     || block instanceof AnvilBlock
+                    || block instanceof DoorBlock
+                    || block instanceof TrapDoorBlock
                     || item instanceof BucketItem) {
                 event.setCanceled(true);
                 return;
