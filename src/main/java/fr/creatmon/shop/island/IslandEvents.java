@@ -129,16 +129,31 @@ public class IslandEvents {
                         .executes(ctx -> {
                             if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
                             String targetName = StringArgumentType.getString(ctx, "joueur");
-                            String ownerName = player.getName().getString();
+                            String playerName = player.getName().getString();
 
-                            boolean hasIsland = player.getPersistentData().contains("island_owns")
+                            // Déterminer l'île associée : propriétaire ou membre avec perm INVITER
+                            boolean isOwner = player.getPersistentData().contains("island_owns")
                                 || player.getPersistentData().getInt("island_level") >= 1;
-                            if (!hasIsland) {
+                            String javaIslandOwner = player.getPersistentData().getString("island_owner");
+                            boolean onSomeoneIsland = !javaIslandOwner.isEmpty() && !javaIslandOwner.equals(playerName);
+
+                            String ownerName;
+                            if (isOwner) {
+                                ownerName = playerName;
+                            } else if (onSomeoneIsland) {
+                                IslandDataStore storeInv = IslandDataStore.get(ctx.getSource().getServer());
+                                if (!storeInv.canDo(javaIslandOwner, playerName, IslandPerm.INVITER)) {
+                                    player.sendSystemMessage(Component.literal("§cVous n'avez pas la permission d'inviter sur cette île."));
+                                    return 0;
+                                }
+                                ownerName = javaIslandOwner;
+                            } else {
                                 player.sendSystemMessage(Component.literal("§cVous devez posséder une île pour inviter des joueurs."));
                                 return 0;
                             }
-                            if (targetName.equals(ownerName)) {
-                                player.sendSystemMessage(Component.literal("§cVous ne pouvez pas vous inviter vous-même."));
+
+                            if (targetName.equals(ownerName) || targetName.equals(playerName)) {
+                                player.sendSystemMessage(Component.literal("§cVous ne pouvez pas inviter cette personne."));
                                 return 0;
                             }
                             ServerPlayer target = ctx.getSource().getServer().getPlayerList().getPlayerByName(targetName);
@@ -158,7 +173,8 @@ public class IslandEvents {
                             var msg = Component.literal("§6[Île] §f" + ownerName + " §6vous invite sur son île.");
                             target.sendSystemMessage(msg.copy().append(accept).append(decline));
 
-                            player.sendSystemMessage(Component.literal("§a[Île] Invitation envoyée à §f" + targetName + "§a."));
+                            String inviterLabel = playerName.equals(ownerName) ? "" : " (via §f" + playerName + "§a)";
+                            player.sendSystemMessage(Component.literal("§a[Île] Invitation envoyée à §f" + targetName + "§a" + inviterLabel + "."));
                             return 1;
                         })))
 
@@ -172,20 +188,34 @@ public class IslandEvents {
                             player.sendSystemMessage(Component.literal("§cAucune invitation en cours."));
                             return 0;
                         }
-                        if (player.getPersistentData().contains("island_owns")) {
+                        // Bloquer si déjà propriétaire d'une île
+                        boolean hasOwnIsland = player.getPersistentData().contains("island_owns")
+                            || player.getPersistentData().getInt("island_level") >= 1;
+                        if (hasOwnIsland) {
                             player.sendSystemMessage(Component.literal(
-                                "§cVous devez supprimer votre île avant de rejoindre celle d'un autre joueur."));
+                                "§cVous possédez déjà une île. Supprimez-la d'abord avec §f/is delete§c."));
+                            return 0;
+                        }
+                        // Bloquer si déjà membre d'une autre île
+                        String alreadyMember = player.getPersistentData().getString("island_member_of");
+                        if (!alreadyMember.isEmpty()) {
+                            player.sendSystemMessage(Component.literal(
+                                "§cVous êtes déjà membre de l'île de §f" + alreadyMember
+                                + "§c. Faites §f/is quitter§c d'abord."));
                             return 0;
                         }
                         pendingInvites.remove(playerName);
                         IslandDataStore store = IslandDataStore.get(ctx.getSource().getServer());
                         store.setMemberRole(ownerName, playerName, IslandRole.MEMBRE.level);
+                        // Écrire dans Java persistentData (différent du store KubeJS)
+                        player.getPersistentData().putString("island_member_of", ownerName);
                         try {
                             ctx.getSource().getServer().getCommands().getDispatcher()
                                 .execute("is setmember " + playerName + " " + ownerName,
                                     ctx.getSource().getServer().createCommandSourceStack().withPermission(4));
                         } catch (Exception ignored) {}
-                        player.sendSystemMessage(Component.literal("§a[Île] Vous avez rejoint l'île de §f" + ownerName + "§a !"));
+                        player.sendSystemMessage(Component.literal(
+                            "§a[Île] Vous avez rejoint l'île de §f" + ownerName + "§a ! Faites §f/is§a pour vous y téléporter."));
                         ServerPlayer owner = ctx.getSource().getServer().getPlayerList().getPlayerByName(ownerName);
                         if (owner != null) owner.sendSystemMessage(Component.literal("§a[Île] §f" + playerName + " §aa rejoint votre île !"));
                         return 1;
@@ -207,6 +237,36 @@ public class IslandEvents {
                         return 1;
                     }))
 
+                // /is quitter — quitter l'île dont on est membre
+                .then(Commands.literal("quitter")
+                    .executes(ctx -> {
+                        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                        String playerName = player.getName().getString();
+                        String ownerName = player.getPersistentData().getString("island_member_of");
+                        if (ownerName.isEmpty()) {
+                            // Fallback : island_owner != playerName (set par tick handler quand sur une île)
+                            String cur = player.getPersistentData().getString("island_owner");
+                            if (!cur.isEmpty() && !cur.equals(playerName)) ownerName = cur;
+                        }
+                        if (ownerName.isEmpty()) {
+                            player.sendSystemMessage(Component.literal("§cVous n'êtes membre d'aucune île."));
+                            return 0;
+                        }
+                        IslandDataStore storeQ = IslandDataStore.get(ctx.getSource().getServer());
+                        storeQ.removeMember(ownerName, playerName);
+                        player.getPersistentData().remove("island_member_of");
+                        player.getPersistentData().remove("island_owner");
+                        try {
+                            ctx.getSource().getServer().getCommands().getDispatcher()
+                                .execute("is clearmember " + playerName,
+                                    ctx.getSource().getServer().createCommandSourceStack().withPermission(4));
+                        } catch (Exception ignored) {}
+                        player.sendSystemMessage(Component.literal("§7[Île] Vous avez quitté l'île de §f" + ownerName + "§7."));
+                        ServerPlayer isOwner = ctx.getSource().getServer().getPlayerList().getPlayerByName(ownerName);
+                        if (isOwner != null) isOwner.sendSystemMessage(Component.literal("§e[Île] §f" + playerName + " §ea quitté votre île."));
+                        return 1;
+                    }))
+
                 // /is kick <joueur>
                 .then(Commands.literal("kick")
                     .then(Commands.argument("joueur", StringArgumentType.word())
@@ -216,13 +276,17 @@ public class IslandEvents {
                             IslandDataStore store = IslandDataStore.get(ctx.getSource().getServer());
                             String ownerName = player.getName().getString();
                             store.removeMember(ownerName, targetName);
+                            ServerPlayer target = ctx.getSource().getServer().getPlayerList().getPlayerByName(targetName);
+                            if (target != null) {
+                                target.getPersistentData().remove("island_member_of");
+                                target.getPersistentData().remove("island_owner");
+                            }
                             try {
                                 ctx.getSource().getServer().getCommands().getDispatcher()
                                     .execute("is clearmember " + targetName,
                                         ctx.getSource().getServer().createCommandSourceStack().withPermission(4));
                             } catch (Exception ignored) {}
                             player.sendSystemMessage(Component.literal("§e[Île] §f" + targetName + " §eexpulsé de l'île."));
-                            ServerPlayer target = ctx.getSource().getServer().getPlayerList().getPlayerByName(targetName);
                             if (target != null) target.sendSystemMessage(Component.literal("§e[Île] Vous avez été expulsé de l'île de §f" + ownerName + "§e."));
                             return 1;
                         })))
