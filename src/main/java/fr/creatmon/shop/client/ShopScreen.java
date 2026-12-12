@@ -75,7 +75,8 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
 
     // ── State ─────────────────────────────────────────────────────────
     private EditBox searchBox;
-    private int hoveredItem = -1;
+    private int hoveredItem    = -1;
+    private int sidebarScroll  = 0;
 
     // Confirmation overlay
     private ShopData.ShopItem confirmingItem = null;
@@ -164,23 +165,68 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
 
         renderSidebar(g, x, y, mouseX, mouseY);
         renderItemGrid(g, x, y, mouseX, mouseY);
+        renderPagination(g, x, y, mouseX, mouseY);
         renderInventoryBg(g, x, y);
     }
 
+    private static final int TAB_H = 22;
+
     private void renderSidebar(GuiGraphics g, int x, int y, int mx, int my) {
-        int tabH = 26;
-        for (int i = 0; i < ShopData.CATEGORIES.size(); i++) {
+        int maxVisible = (FOOTER_Y - HEADER_H - 4) / (TAB_H + 2);
+        int total = ShopData.CATEGORIES.size();
+        int from  = Math.max(0, Math.min(sidebarScroll, total - maxVisible));
+        for (int i = from; i < Math.min(from + maxVisible, total); i++) {
             ShopData.ShopCategory cat = ShopData.CATEGORIES.get(i);
-            int ty  = y + HEADER_H + 4 + i * (tabH + 2);
+            int ty  = y + HEADER_H + 4 + (i - from) * (TAB_H + 2);
             boolean act = menu.getCategoryIndex() == i;
-            boolean hov = mx >= x + 1 && mx < x + SIDEBAR_W - 1 && my >= ty && my < ty + tabH;
-            g.fill(x + 1, ty, x + SIDEBAR_W - 1, ty + tabH, act ? 0xFF1A2B40 : (hov ? 0xFF0F1D2E : SIDEBAR_BG));
+            boolean hov = mx >= x + 1 && mx < x + SIDEBAR_W - 1 && my >= ty && my < ty + TAB_H;
+            g.fill(x + 1, ty, x + SIDEBAR_W - 1, ty + TAB_H, act ? 0xFF1A2B40 : (hov ? 0xFF0F1D2E : SIDEBAR_BG));
             if (act) {
-                g.fill(x + 1,             ty, x + 3,              ty + tabH, cat.color());
-                g.fill(x + SIDEBAR_W - 1, ty, x + SIDEBAR_W + 1,  ty + tabH, 0xFF1A2B40);
+                g.fill(x + 1,             ty, x + 3,              ty + TAB_H, cat.color());
+                g.fill(x + SIDEBAR_W - 1, ty, x + SIDEBAR_W + 1,  ty + TAB_H, 0xFF1A2B40);
             }
-            g.renderItem(resolveItem(cat.iconId()), x + 4, ty + 5);
+            g.renderItem(resolveItem(cat.iconId()), x + 4, ty + 3);
         }
+        // Flèches de scroll si plus de catégories que visibles
+        if (total > maxVisible) {
+            int arrowY1 = y + HEADER_H + 2;
+            int arrowY2 = y + FOOTER_Y - 10;
+            g.drawString(font, from > 0 ? "▲" : " ", x + 8, arrowY1, from > 0 ? GOLD_DIM : SIDEBAR_BG, false);
+            g.drawString(font, from + maxVisible < total ? "▼" : " ", x + 8, arrowY2, from + maxVisible < total ? GOLD_DIM : SIDEBAR_BG, false);
+        }
+    }
+
+    private void renderPagination(GuiGraphics g, int x, int y, int mx, int my) {
+        var cat = menu.currentCategory();
+        if (cat == null) return;
+        String q = searchBox != null ? searchBox.getValue().toLowerCase() : "";
+        if (!q.isEmpty()) return; // pas de pagination en mode recherche
+        int totalItems = cat.items().size();
+        int totalPages = Math.max(1, (totalItems + ShopMenu.PAGE_SIZE - 1) / ShopMenu.PAGE_SIZE);
+        if (totalPages <= 1) return;
+
+        int page  = menu.getPage();
+        int pY    = y + GRID_Y + ShopMenu.ROWS * SLOT_SIZE + 3;
+        int gEndX = x + GRID_X + ShopMenu.COLS * SLOT_SIZE;
+
+        // Bouton ◀
+        boolean canPrev = page > 0;
+        int prevX = x + GRID_X;
+        boolean hovPrev = canPrev && mx >= prevX && mx < prevX + 20 && my >= pY && my < pY + 10;
+        g.fill(prevX, pY, prevX + 20, pY + 10, canPrev ? (hovPrev ? GOLD_DIM : SLOT_BDR) : 0xFF0A1020);
+        g.drawString(font, "◀", prevX + 6, pY + 1, canPrev ? (hovPrev ? GOLD : WHITE) : 0xFF334455, false);
+
+        // Label "X / Y"
+        String lbl = (page + 1) + " / " + totalPages;
+        int lblW = font.width(lbl);
+        g.drawString(font, lbl, x + GRID_X + (ShopMenu.COLS * SLOT_SIZE - lblW) / 2, pY + 1, INV_LABEL, false);
+
+        // Bouton ▶
+        boolean canNext = page < totalPages - 1;
+        int nextX = gEndX - 20;
+        boolean hovNext = canNext && mx >= nextX && mx < nextX + 20 && my >= pY && my < pY + 10;
+        g.fill(nextX, pY, nextX + 20, pY + 10, canNext ? (hovNext ? GOLD_DIM : SLOT_BDR) : 0xFF0A1020);
+        g.drawString(font, "▶", nextX + 6, pY + 1, canNext ? (hovNext ? GOLD : WHITE) : 0xFF334455, false);
     }
 
     private void renderItemGrid(GuiGraphics g, int x, int y, int mx, int my) {
@@ -481,12 +527,34 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
             return true; // consume all clicks while overlay is open
         }
 
+        // ── Pagination ────────────────────────────────────────────────
+        {
+            var cat = menu.currentCategory();
+            String q = searchBox != null ? searchBox.getValue().toLowerCase() : "";
+            if (cat != null && q.isEmpty()) {
+                int totalPages = Math.max(1, (cat.items().size() + ShopMenu.PAGE_SIZE - 1) / ShopMenu.PAGE_SIZE);
+                if (totalPages > 1) {
+                    int pY = y + GRID_Y + ShopMenu.ROWS * SLOT_SIZE + 3;
+                    int prevX = x + GRID_X;
+                    int nextX = x + GRID_X + ShopMenu.COLS * SLOT_SIZE - 20;
+                    if (menu.getPage() > 0 && mx >= prevX && mx < prevX + 20 && my >= pY && my < pY + 10) {
+                        menu.prevPage(); playClick(); return true;
+                    }
+                    if (menu.getPage() < totalPages - 1 && mx >= nextX && mx < nextX + 20 && my >= pY && my < pY + 10) {
+                        menu.nextPage(); playClick(); return true;
+                    }
+                }
+            }
+        }
+
         // ── Category tabs ─────────────────────────────────────────────
-        int tabH = 26;
-        for (int i = 0; i < ShopData.CATEGORIES.size(); i++) {
-            int ty = y + HEADER_H + 4 + i * (tabH + 2);
-            if (mx >= x + 1 && mx < x + SIDEBAR_W - 1 && my >= ty && my < ty + tabH) {
+        int maxVisible = (FOOTER_Y - HEADER_H - 4) / (TAB_H + 2);
+        int from = Math.max(0, Math.min(sidebarScroll, ShopData.CATEGORIES.size() - maxVisible));
+        for (int i = from; i < Math.min(from + maxVisible, ShopData.CATEGORIES.size()); i++) {
+            int ty = y + HEADER_H + 4 + (i - from) * (TAB_H + 2);
+            if (mx >= x + 1 && mx < x + SIDEBAR_W - 1 && my >= ty && my < ty + TAB_H) {
                 menu.setCategory(i);
+                sidebarScroll = from;
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0f));
                 return true;
             }
@@ -533,6 +601,29 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    @Override
+    public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+        if (confirmingItem != null) return true;
+        int x = leftPos, y = topPos;
+        // Scroll sur la sidebar → scroll les onglets
+        if (mx >= x && mx < x + SIDEBAR_W && my >= y + HEADER_H && my < y + FOOTER_Y) {
+            int total = ShopData.CATEGORIES.size();
+            int maxVisible = (FOOTER_Y - HEADER_H - 4) / (TAB_H + 2);
+            sidebarScroll = Math.max(0, Math.min(total - maxVisible, sidebarScroll + (scrollY < 0 ? 1 : -1)));
+            return true;
+        }
+        // Scroll sur la grille → changer de page (si pas de recherche active)
+        if (mx >= x + GRID_X && mx < x + GRID_X + ShopMenu.COLS * SLOT_SIZE
+                && my >= y + GRID_Y && my < y + FOOTER_Y) {
+            String q = searchBox != null ? searchBox.getValue().toLowerCase() : "";
+            if (q.isEmpty()) {
+                if (scrollY < 0) menu.nextPage(); else menu.prevPage();
+                return true;
+            }
+        }
+        return super.mouseScrolled(mx, my, scrollX, scrollY);
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────
 
     private void playClick() {
@@ -541,11 +632,15 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
 
     private List<ShopData.ShopItem> filteredItems() {
         String q = searchBox != null ? searchBox.getValue().toLowerCase() : "";
-        var items = menu.currentPageItems();
-        if (q.isEmpty()) return items;
-        return items.stream()
-            .filter(it -> it.name().toLowerCase().contains(q) || it.desc().toLowerCase().contains(q))
-            .toList();
+        if (!q.isEmpty()) {
+            // Recherche sur toute la catégorie (pas seulement la page courante)
+            var cat = menu.currentCategory();
+            if (cat == null) return List.of();
+            return cat.items().stream()
+                .filter(it -> it.name().toLowerCase().contains(q) || it.desc().toLowerCase().contains(q))
+                .toList();
+        }
+        return menu.currentPageItems();
     }
 
     private static ItemStack resolveItem(String itemId) {

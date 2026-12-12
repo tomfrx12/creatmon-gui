@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 public class ShopMenu extends AbstractContainerMenu {
 
     public static final int COLS         = 10;
-    public static final int ROWS         = 4;
+    public static final int ROWS         = 6;
     public static final int PAGE_SIZE    = COLS * ROWS;
 
     private final Player player;
