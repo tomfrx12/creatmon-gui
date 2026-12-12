@@ -122,7 +122,7 @@ public class IslandUpgradeLevelScreen extends Screen {
                 topY + (TOP_H - 16) / 2 - 4, GREEN, false);
         } else {
             int nextLevel = currentLevel + 1;
-            int nextCost  = currentLevel < entry.costs().length ? entry.costs()[currentLevel] : 0;
+            int nextCost  = (currentLevel - 1) < entry.costs().length ? entry.costs()[currentLevel - 1] : 0;
             boolean canAfford = balance >= nextCost;
 
             g.drawString(font, "PROCHAIN NIVEAU", rightX + 8, topY + 6, GRAY, false);
@@ -252,7 +252,7 @@ public class IslandUpgradeLevelScreen extends Screen {
 
         // Bouton AMÉLIORER
         if (currentLevel < entry.maxLevel()) {
-            int nextCost  = currentLevel < entry.costs().length ? entry.costs()[currentLevel] : 0;
+            int nextCost  = (currentLevel - 1) < entry.costs().length ? entry.costs()[currentLevel - 1] : 0;
             if (balance >= nextCost) {
                 int topY   = y + HEADER_H + 8;
                 int leftW  = W / 2 - PAD - 4;
