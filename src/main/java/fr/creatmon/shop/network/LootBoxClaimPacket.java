@@ -1,5 +1,6 @@
 package fr.creatmon.shop.network;
 
+import fr.creatmon.shop.BalanceCommands;
 import fr.creatmon.shop.ModItems;
 import fr.creatmon.shop.lootbox.CreatePool;
 import fr.creatmon.shop.lootbox.ItemPool;
@@ -82,7 +83,7 @@ public record LootBoxClaimPacket(String chestType, int count) implements CustomP
                     allIds.add(roll.itemId());
                     allQty.add(roll.quantity());
                     allRar.add(roll.rarity().ordinal());
-                    giveItem(player, roll.itemId(), roll.quantity());
+                    giveReward(player, roll);
                 }
 
                 if (allIds.isEmpty()) return;
@@ -124,6 +125,15 @@ public record LootBoxClaimPacket(String chestType, int count) implements CustomP
                                             allSpecies, allRarities));
             }
         });
+    }
+
+    private static void giveReward(ServerPlayer player, ItemPool.PoolEntry roll) {
+        if (roll.money() > 0) {
+            BalanceCommands.setBalance(player, BalanceCommands.getBalance(player) + roll.money());
+            LOGGER.info("[LootBox] {} a reçu {}€", player.getName().getString(), roll.money());
+        } else {
+            giveItem(player, roll.itemId(), roll.quantity());
+        }
     }
 
     private static void giveItem(ServerPlayer player, String itemId, int qty) {

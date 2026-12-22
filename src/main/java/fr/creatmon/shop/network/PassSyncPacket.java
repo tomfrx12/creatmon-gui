@@ -44,6 +44,7 @@ public record PassSyncPacket(List<TrackState> tracks, boolean open, String focus
                 buf.writeVarInt(r.level());
                 buf.writeUtf(r.item());
                 buf.writeVarInt(r.count());
+                buf.writeVarInt(r.money());
             }
             buf.writeVarInt(t.claimed().size());
             for (int c : t.claimed()) buf.writeVarInt(c);
@@ -66,7 +67,7 @@ public record PassSyncPacket(List<TrackState> tracks, boolean open, String focus
             int rc = buf.readVarInt();
             List<PassConfig.Reward> rewards = new ArrayList<>(rc);
             for (int j = 0; j < rc; j++)
-                rewards.add(new PassConfig.Reward(buf.readVarInt(), buf.readUtf(), buf.readVarInt()));
+                rewards.add(new PassConfig.Reward(buf.readVarInt(), buf.readUtf(), buf.readVarInt(), buf.readVarInt()));
             int cc = buf.readVarInt();
             Set<Integer> claimed = new HashSet<>();
             for (int j = 0; j < cc; j++) claimed.add(buf.readVarInt());

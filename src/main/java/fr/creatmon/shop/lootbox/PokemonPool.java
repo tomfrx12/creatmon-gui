@@ -2,6 +2,7 @@ package fr.creatmon.shop.lootbox;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.HashMap;
 
 public class PokemonPool {
 
@@ -162,6 +163,20 @@ public class PokemonPool {
         return pool.stream()
             .map(e -> new PoolEntry(e.species(), e.rarity(), e.weight() / total * 100f))
             .collect(Collectors.toList());
+    }
+
+    private static Map<String, Rarity> RARITY_MAP = null;
+
+    /** Retourne la rareté réelle d'une espèce dans le pool (COMMUN par défaut si inconnue). */
+    public static Rarity getRarity(String species) {
+        if (RARITY_MAP == null) {
+            RARITY_MAP = new HashMap<>();
+            for (String s : COMMON)    RARITY_MAP.put(s, Rarity.COMMUN);
+            for (String s : UNCOMMON)  RARITY_MAP.put(s, Rarity.PEU_COMMUN);
+            for (String s : RARE)      RARITY_MAP.put(s, Rarity.RARE);
+            for (String s : LEGENDARY) RARITY_MAP.put(s, Rarity.LEGENDAIRE);
+        }
+        return RARITY_MAP.getOrDefault(species, Rarity.COMMUN);
     }
 
     /** Retourne `count` espèces aléatoires pour l'animation (mélange de toutes raretés). */

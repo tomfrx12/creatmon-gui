@@ -323,10 +323,7 @@ public class LootBoxScreen extends Screen {
             if (focused && stripIdx < allRarities.size()) {
                 rarity = allRarities.get(stripIdx);
             } else {
-                // Distribution pondérée identique au vrai pool : 100 commun, 25 peu commun, 5 rare, 1 légendaire
-                int seed = Math.abs((list.get(i) + i).hashCode());
-                int v = seed % 131;
-                rarity = v < 100 ? 0 : v < 125 ? 1 : v < 130 ? 2 : 3;
+                rarity = PokemonPool.getRarity(list.get(i)).ordinal();
             }
             drawCard(g, (int) cardX, focY, cH, ss, list.get(i), rarity, focused);
         }

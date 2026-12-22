@@ -32,7 +32,8 @@ public class CreatePool {
                     o.get("item").getAsString(),
                     o.has("quantity") ? o.get("quantity").getAsInt() : 1,
                     rarity,
-                    o.get("weight").getAsInt()
+                    o.get("weight").getAsInt(),
+                    o.has("money") ? o.get("money").getAsInt() : 0
                 ));
             }
             POOL = Collections.unmodifiableList(entries);
@@ -59,7 +60,7 @@ public class CreatePool {
     private static final Random RNG = new Random();
 
     public static ItemPool.PoolEntry roll() {
-        if (POOL.isEmpty()) return new ItemPool.PoolEntry("minecraft:iron_ingot", 1, ItemPool.Rarity.COMMUN, 100);
+        if (POOL.isEmpty()) return new ItemPool.PoolEntry("minecraft:iron_ingot", 1, ItemPool.Rarity.COMMUN, 100, 0);
         int total = POOL.stream().mapToInt(ItemPool.PoolEntry::weight).sum();
         int r = RNG.nextInt(total);
         int acc = 0;

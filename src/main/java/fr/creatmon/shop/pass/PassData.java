@@ -1,5 +1,6 @@
 package fr.creatmon.shop.pass;
 
+import fr.creatmon.shop.BalanceCommands;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -74,9 +75,13 @@ public class PassData {
         for (PassConfig.Reward r : t.rewards) {
             if (level > 0 && r.level() != level) continue;
             if (r.level() > current || claimed.contains(r.level())) continue;
-            ItemStack stack = toStack(r);
-            if (stack.isEmpty()) continue;
-            if (!p.getInventory().add(stack)) p.drop(stack, false);
+            if (r.money() > 0) {
+                BalanceCommands.setBalance(p, BalanceCommands.getBalance(p) + r.money());
+            } else {
+                ItemStack stack = toStack(r);
+                if (stack.isEmpty()) continue;
+                if (!p.getInventory().add(stack)) p.drop(stack, false);
+            }
             claimed.add(r.level());
             given++;
         }

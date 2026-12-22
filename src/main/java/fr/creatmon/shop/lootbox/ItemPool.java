@@ -28,7 +28,7 @@ public class ItemPool {
         Rarity(String l, int c) { label = l; color = c; }
     }
 
-    public record PoolEntry(String itemId, int quantity, Rarity rarity, int weight) {}
+    public record PoolEntry(String itemId, int quantity, Rarity rarity, int weight, int money) {}
 
     private static List<PoolEntry> POOL = new ArrayList<>();
 
@@ -45,7 +45,8 @@ public class ItemPool {
                     o.get("item").getAsString(),
                     o.has("quantity") ? o.get("quantity").getAsInt() : 1,
                     rarity,
-                    o.get("weight").getAsInt()
+                    o.get("weight").getAsInt(),
+                    o.has("money") ? o.get("money").getAsInt() : 0
                 ));
             }
             POOL = Collections.unmodifiableList(entries);
@@ -72,7 +73,7 @@ public class ItemPool {
     private static final Random RNG = new Random();
 
     public static PoolEntry roll() {
-        if (POOL.isEmpty()) return new PoolEntry("minecraft:diamond", 1, Rarity.RARE, 5);
+        if (POOL.isEmpty()) return new PoolEntry("minecraft:diamond", 1, Rarity.RARE, 5, 0);
         int total = POOL.stream().mapToInt(PoolEntry::weight).sum();
         int r = RNG.nextInt(total);
         int acc = 0;

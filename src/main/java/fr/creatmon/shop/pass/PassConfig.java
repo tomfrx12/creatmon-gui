@@ -27,7 +27,7 @@ public class PassConfig {
     public static final String CREATE    = "create";
     public static final List<String> TRACK_IDS = List.of(COBBLEMON, CREATE);
 
-    public record Reward(int level, String item, int count) {}
+    public record Reward(int level, String item, int count, int money) {}
 
     public static final class Track {
         public final String id;
@@ -95,8 +95,9 @@ public class PassConfig {
                         JsonObject o = el.getAsJsonObject();
                         rewards.add(new Reward(
                             o.get("level").getAsInt(),
-                            o.get("item").getAsString(),
-                            o.has("count") ? o.get("count").getAsInt() : 1));
+                            o.has("item") ? o.get("item").getAsString() : "minecraft:gold_ingot",
+                            o.has("count") ? o.get("count").getAsInt() : 1,
+                            o.has("money") ? o.get("money").getAsInt() : 0));
                     }
                 rewards.sort(Comparator.comparingInt(Reward::level));
                 int maxFromRewards = rewards.isEmpty() ? 1 : rewards.get(rewards.size() - 1).level();
