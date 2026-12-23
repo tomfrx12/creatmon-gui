@@ -94,7 +94,6 @@ public class CraftData {
         "create:refined_radiance",
         // Pokéballs (craftées via Create Cobblemon Balls Overhaul)
         "cobblemon:beast_ball",
-        "cobblemon:master_ball",
     };
 
     private static final Random RNG = new Random();
