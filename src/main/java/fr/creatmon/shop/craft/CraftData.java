@@ -37,6 +37,10 @@ public class CraftData {
         "create:andesite_funnel",
         "create:andesite_tunnel",
         "create:rose_quartz",
+        // Pokéballs (craftées via Create Cobblemon Balls Overhaul)
+        "cobblemon:poke_ball",
+        "cobblemon:heal_ball",
+        "cobblemon:premier_ball",
     };
 
     private static final String[] MODERE_POOL = {
@@ -53,6 +57,11 @@ public class CraftData {
         "create:spout",
         "create:deployer",
         "create:large_water_wheel",
+        // Pokéballs (craftées via Create Cobblemon Balls Overhaul)
+        "cobblemon:great_ball",
+        "cobblemon:net_ball",
+        "cobblemon:nest_ball",
+        "cobblemon:repeat_ball",
     };
 
     private static final String[] COMPLEXE_POOL = {
@@ -68,6 +77,11 @@ public class CraftData {
         "create:steam_engine",
         "create:mechanical_saw",
         "create:mechanical_arm",
+        // Pokéballs (craftées via Create Cobblemon Balls Overhaul)
+        "cobblemon:ultra_ball",
+        "cobblemon:dusk_ball",
+        "cobblemon:timer_ball",
+        "cobblemon:luxury_ball",
     };
 
     private static final String[] EXPERT_POOL = {
@@ -78,6 +92,9 @@ public class CraftData {
         "create:smart_fluid_pipe",
         "create:chromatic_compound",
         "create:refined_radiance",
+        // Pokéballs (craftées via Create Cobblemon Balls Overhaul)
+        "cobblemon:beast_ball",
+        "cobblemon:master_ball",
     };
 
     private static final Random RNG = new Random();
