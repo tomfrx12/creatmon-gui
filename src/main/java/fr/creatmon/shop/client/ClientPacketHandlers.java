@@ -142,4 +142,8 @@ public class ClientPacketHandlers {
         });
     }
 
+    public static void handleLegtimerStatus(fr.creatmon.shop.network.LegtimerStatusPacket pkt, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new LegtimerStatusScreen(pkt)));
+    }
+
 }

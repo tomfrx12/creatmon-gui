@@ -52,7 +52,9 @@ public class ModPackets {
         registrar.playToClient(WarpSyncPacket.TYPE,       WarpSyncPacket.CODEC,       clientHandler("handleWarpSync",  WarpSyncPacket.class));
         registrar.playToServer(WarpTeleportPacket.TYPE,   WarpTeleportPacket.CODEC,   WarpTeleportPacket::handle);
         // Stats joueur
-        registrar.playToClient(StatsSyncPacket.TYPE,      StatsSyncPacket.CODEC,      clientHandler("handleStatsSync", StatsSyncPacket.class));
+        registrar.playToClient(StatsSyncPacket.TYPE,      StatsSyncPacket.CODEC,      clientHandler("handleStatsSync",      StatsSyncPacket.class));
+        // Legtimer status GUI
+        registrar.playToClient(LegtimerStatusPacket.TYPE, LegtimerStatusPacket.CODEC, clientHandler("handleLegtimerStatus", LegtimerStatusPacket.class));
         // Demande de resync depuis le client (ouverture menu pause, etc.)
         registrar.playToServer(SyncRequestPacket.TYPE, SyncRequestPacket.CODEC, SyncRequestPacket::handle);
         // Menu île — server → client
