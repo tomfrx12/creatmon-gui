@@ -14,7 +14,9 @@ public record StatsSyncPacket(
     int mobKills,
     int playerKills,
     long walkMeters,
-    List<PassSyncPacket.TrackState> tracks
+    List<PassSyncPacket.TrackState> tracks,
+    long nextSpawnEpochMs,
+    String legStatus
 ) implements CustomPacketPayload {
 
     public static final Type<StatsSyncPacket> TYPE =
@@ -33,6 +35,8 @@ public record StatsSyncPacket(
         buf.writeVarInt(p.playerKills());
         buf.writeVarLong(p.walkMeters());
         PassSyncPacket.writeTracks(buf, p.tracks());
+        buf.writeVarLong(p.nextSpawnEpochMs());
+        buf.writeUtf(p.legStatus());
     }
 
     private static StatsSyncPacket decode(FriendlyByteBuf buf) {
@@ -40,7 +44,9 @@ public record StatsSyncPacket(
             buf.readVarInt(), buf.readVarLong(),
             buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
             buf.readVarLong(),
-            PassSyncPacket.readTracks(buf)
+            PassSyncPacket.readTracks(buf),
+            buf.readVarLong(),
+            buf.readUtf()
         );
     }
 

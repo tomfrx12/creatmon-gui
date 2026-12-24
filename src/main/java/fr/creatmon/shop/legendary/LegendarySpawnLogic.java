@@ -36,11 +36,11 @@ public class LegendarySpawnLogic {
     private static int spawnsThisHour = 0;
 
     // ── Cooldowns joueur (en mémoire, reset au redémarrage serveur) ───
-    static final Map<UUID, Long> playerCooldowns = new ConcurrentHashMap<>();
+    public static final Map<UUID, Long> playerCooldowns = new ConcurrentHashMap<>();
 
     // ── Suivi AFK (mis à jour par LegendarySpawnEvents chaque seconde) ─
-    static final Map<UUID, Long>   afkLastMoved = new ConcurrentHashMap<>();
-    static final Map<UUID, long[]> afkLastPos   = new ConcurrentHashMap<>();
+    public static final Map<UUID, Long>   afkLastMoved = new ConcurrentHashMap<>();
+    public static final Map<UUID, long[]> afkLastPos   = new ConcurrentHashMap<>();
 
     // ── Point d'entrée horaire ────────────────────────────────────────
 

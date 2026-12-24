@@ -14,13 +14,14 @@ import java.util.Map;
 
 public class StatsScreen extends Screen {
 
-    private static final int W = 380, H = 190;
+    private static final int W = 380, H = 226;
     private static final int HEADER = 28;
 
     private static final int BG = 0xFF0E1626, PANEL = 0xFF152235, DARK = 0xFF0A1520, CELL = 0xFF152235;
     private static final int GOLD = 0xFFD49E2A, GOLD_DIM = 0xFF7A5A18;
     private static final int WHITE = 0xFFFFFFFF, GRAY = 0xFF8899AA;
     private static final int POK = 0xFF4FA3FF, CRE = 0xFFE0A030;
+    private static final int LEG = 0xFFAA55FF;
 
     private final StatsSyncPacket data;
     private final Map<String, PassSyncPacket.TrackState> tracks = new LinkedHashMap<>();
@@ -81,6 +82,12 @@ public class StatsScreen extends Screen {
         // ── Niveaux pass ──────────────────────────────────────────────
         level(g, x + pad, row3y, W - 2 * pad, "NIVEAU POKÉMON", tracks.get(PassConfig.COBBLEMON), POK);
         level(g, x + pad, row4y, W - 2 * pad, "NIVEAU CREATE",  tracks.get(PassConfig.CREATE),    CRE);
+
+        // ── Légendaires ───────────────────────────────────────────────
+        int row5y = row4y + 37 + pad;
+        int cw5 = (W - 3 * pad) / 2;
+        cell(g, x + pad,         row5y, cw5, cellH, "PROCHAIN SPAWN",    nextSpawnStr(),       LEG);
+        cell(g, x + pad*2 + cw5, row5y, cw5, cellH, "STATUT LÉGENDAIRE", data.legStatus(), legStatusColor());
     }
 
     @Override
@@ -161,6 +168,24 @@ public class StatsScreen extends Screen {
     }
 
     private static String str(int n) { return Integer.toString(n); }
+
+    private String nextSpawnStr() {
+        long ms = data.nextSpawnEpochMs() - System.currentTimeMillis();
+        if (ms <= 0) return "imminent";
+        long min = ms / 60_000L;
+        if (min < 60) return "dans " + min + " min";
+        long h = min / 60, m = min % 60;
+        return "dans " + h + "h" + String.format("%02d", m);
+    }
+
+    private int legStatusColor() {
+        return switch (data.legStatus()) {
+            case "éligible"     -> 0xFF44FF88;
+            case "AFK"          -> 0xFFFF5555;
+            case "désactivé", "hors dimension" -> GRAY;
+            default             -> 0xFFFFAA00; // cooldown
+        };
+    }
 
     // ── Geometry ──────────────────────────────────────────────────────
 
