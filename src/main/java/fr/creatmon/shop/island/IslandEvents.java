@@ -21,12 +21,15 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
+
+import java.util.Set;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -41,9 +44,35 @@ public class IslandEvents {
     private static final Map<String, String> pendingInvites = new HashMap<>();
     // key = target player name, value = owner name
 
+    private static final Map<String, String> pendingTpa = new HashMap<>();
+    // key = target (celui qui reçoit), value = requester (celui qui veut se TP)
+
+    private static final Map<String, Long> tpaCooldowns = new HashMap<>();
+    // key = requester, value = System.currentTimeMillis() du dernier /tpa envoyé
+    private static final long TPA_CD_MS = 5_000L;
+
     @SubscribeEvent
     public static void onServerStarting(ServerStartingEvent event) {
         IslandUpgradeConfig.load();
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        String playerName = player.getName().getString();
+        String memberOf = player.getPersistentData().getString("island_member_of");
+        if (memberOf.isEmpty()) return;
+        IslandDataStore store = IslandDataStore.get(player.getServer());
+        if (!store.getMembers(memberOf).containsKey(playerName)) {
+            // Kicked while offline — clean up
+            player.getPersistentData().remove("island_member_of");
+            player.getPersistentData().remove("island_owner");
+            try {
+                player.getServer().getCommands().getDispatcher()
+                    .execute("is clearmember " + playerName,
+                        player.getServer().createCommandSourceStack().withPermission(4));
+            } catch (Exception ignored) {}
+        }
     }
 
     private static List<IslandUpgradeDataPacket.UpgradeEntry> buildUpgrades(ServerPlayer player, int playerBalance) {
@@ -270,6 +299,12 @@ public class IslandEvents {
                 // /is kick <joueur>
                 .then(Commands.literal("kick")
                     .then(Commands.argument("joueur", StringArgumentType.word())
+                        .suggests((ctx, builder) -> {
+                            if (!(ctx.getSource().getEntity() instanceof ServerPlayer p)) return builder.buildFuture();
+                            IslandDataStore s = IslandDataStore.get(ctx.getSource().getServer());
+                            s.getMembers(p.getName().getString()).keySet().forEach(builder::suggest);
+                            return builder.buildFuture();
+                        })
                         .executes(ctx -> {
                             if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
                             String targetName = StringArgumentType.getString(ctx, "joueur");
@@ -367,6 +402,91 @@ public class IslandEvents {
                             return 1;
                         })))
 
+        );
+
+        // ── /tpa ──────────────────────────────────────────────────────────────────
+        event.getDispatcher().register(
+            Commands.literal("tpa").requires(cs -> true)
+
+                // /tpa <joueur> — envoie une demande de TP
+                .then(Commands.argument("joueur", StringArgumentType.word())
+                    .executes(ctx -> {
+                        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                        String playerName = player.getName().getString();
+                        String targetName = StringArgumentType.getString(ctx, "joueur");
+
+                        if (targetName.equalsIgnoreCase(playerName)) {
+                            player.sendSystemMessage(Component.literal("§cVous ne pouvez pas vous téléporter à vous-même."));
+                            return 0;
+                        }
+                        ServerPlayer target = ctx.getSource().getServer().getPlayerList().getPlayerByName(targetName);
+                        if (target == null) {
+                            player.sendSystemMessage(Component.literal("§c" + targetName + " n'est pas connecté."));
+                            return 0;
+                        }
+
+                        Long lastTpa = tpaCooldowns.get(playerName);
+                        if (lastTpa != null && System.currentTimeMillis() - lastTpa < TPA_CD_MS) {
+                            long remaining = (TPA_CD_MS - (System.currentTimeMillis() - lastTpa) + 999) / 1000;
+                            player.sendSystemMessage(Component.literal("§cAttendez encore " + remaining + "s avant d'envoyer une nouvelle demande."));
+                            return 0;
+                        }
+                        tpaCooldowns.put(playerName, System.currentTimeMillis());
+                        pendingTpa.put(targetName, playerName);
+
+                        var accept = Component.literal(" §a[✓ Accepter]").withStyle(s ->
+                            s.withColor(ChatFormatting.GREEN).withBold(true)
+                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tpa accept")));
+                        var decline = Component.literal(" §c[✗ Refuser]").withStyle(s ->
+                            s.withColor(ChatFormatting.RED).withBold(true)
+                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tpa decline")));
+
+                        target.sendSystemMessage(Component.literal("§6[TP] §f" + playerName + " §6souhaite se téléporter à vous.").copy().append(accept).append(decline));
+                        player.sendSystemMessage(Component.literal("§7[TP] Demande envoyée à §f" + targetName + "§7. En attente de réponse..."));
+                        return 1;
+                    }))
+
+                // /tpa accept — accepte la dernière demande reçue
+                .then(Commands.literal("accept")
+                    .executes(ctx -> {
+                        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                        String playerName = player.getName().getString();
+                        String requesterName = pendingTpa.remove(playerName);
+                        if (requesterName == null) {
+                            player.sendSystemMessage(Component.literal("§cAucune demande de téléportation en attente."));
+                            return 0;
+                        }
+                        ServerPlayer requester = ctx.getSource().getServer().getPlayerList().getPlayerByName(requesterName);
+                        if (requester == null) {
+                            player.sendSystemMessage(Component.literal("§c" + requesterName + " n'est plus connecté."));
+                            return 0;
+                        }
+                        requester.teleportTo(
+                            (ServerLevel) player.level(),
+                            player.getX(), player.getY(), player.getZ(),
+                            requester.getYRot(), requester.getXRot()
+                        );
+                        player.sendSystemMessage(Component.literal("§a[TP] Téléportation de §f" + requesterName + " §aacceptée."));
+                        requester.sendSystemMessage(Component.literal("§a[TP] §f" + playerName + " §aa accepté votre demande !"));
+                        return 1;
+                    }))
+
+                // /tpa decline — refuse la dernière demande reçue
+                .then(Commands.literal("decline")
+                    .executes(ctx -> {
+                        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                        String playerName = player.getName().getString();
+                        String requesterName = pendingTpa.remove(playerName);
+                        if (requesterName == null) {
+                            player.sendSystemMessage(Component.literal("§cAucune demande de téléportation en attente."));
+                            return 0;
+                        }
+                        player.sendSystemMessage(Component.literal("§7[TP] Demande refusée."));
+                        ServerPlayer requester = ctx.getSource().getServer().getPlayerList().getPlayerByName(requesterName);
+                        if (requester != null)
+                            requester.sendSystemMessage(Component.literal("§c[TP] §f" + playerName + " §ca refusé votre demande."));
+                        return 1;
+                    }))
         );
     }
 
