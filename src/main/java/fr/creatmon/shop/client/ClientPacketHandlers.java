@@ -123,7 +123,14 @@ public class ClientPacketHandlers {
     }
 
     public static void handleIslandPerms(IslandPermsDataPacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> Minecraft.getInstance().setScreen(new IslandPermsScreen(pkt)));
+        ctx.enqueueWork(() -> {
+            var mc = Minecraft.getInstance();
+            if (mc.screen instanceof IslandPermsScreen screen) {
+                screen.onSync(pkt);
+            } else {
+                mc.setScreen(new IslandPermsScreen(pkt));
+            }
+        });
     }
 
     public static void handleIslandPlayerPerms(IslandPlayerPermsPacket pkt, IPayloadContext ctx) {

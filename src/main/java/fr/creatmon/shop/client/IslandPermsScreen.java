@@ -1,5 +1,6 @@
 package fr.creatmon.shop.client;
 
+import fr.creatmon.shop.island.IslandPerm;
 import fr.creatmon.shop.island.IslandRole;
 import fr.creatmon.shop.network.IslandPermsDataPacket;
 import fr.creatmon.shop.network.IslandPermsDataPacket.MemberEntry;
@@ -15,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class IslandPermsScreen extends Screen {
@@ -50,15 +52,30 @@ public class IslandPermsScreen extends Screen {
     private final boolean isOwner;
     private final List<PermEntry>   perms;
     private final List<MemberEntry> members;
-    private boolean tabRole = true; // true = PAR RÔLE, false = PAR JOUEUR
+    boolean tabRole = true; // package-private pour ClientPacketHandlers
     private int scroll = 0;
+
+    // Tooltip au survol d'une permission
+    private String  hoveredPermDesc = null;
+    private int     tooltipX, tooltipY;
 
     public IslandPermsScreen(IslandPermsDataPacket pkt) {
         super(Component.literal("Permissions"));
         lastPacket    = pkt;
         this.isOwner  = pkt.isOwner();
-        this.perms    = pkt.perms();
-        this.members  = pkt.members();
+        this.perms    = new ArrayList<>(pkt.perms());
+        this.members  = new ArrayList<>(pkt.members());
+    }
+
+    /** Met à jour les données sans recréer l'écran (préserve l'onglet actif). */
+    public void onSync(IslandPermsDataPacket pkt) {
+        lastPacket = pkt;
+        this.perms.clear();
+        this.perms.addAll(pkt.perms());
+        this.members.clear();
+        this.members.addAll(pkt.members());
+        int total = tabRole ? (int) Math.ceil(perms.size() / (double) COLS) : members.size();
+        scroll = Math.max(0, Math.min(scroll, total - MAX_ROWS));
     }
 
     private int ox() { return (width  - W) / 2; }
@@ -68,6 +85,7 @@ public class IslandPermsScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
         int x = ox(), y = oy();
+        hoveredPermDesc = null;
 
         g.fill(x, y, x + W, y + H, BG);
         g.fill(x, y, x + W, y + HEADER_H, DARK);
@@ -77,6 +95,11 @@ public class IslandPermsScreen extends Screen {
 
         if (tabRole) renderTabRole(g, mx, my, x, y);
         else         renderTabJoueur(g, mx, my, x, y);
+
+        if (hoveredPermDesc != null)
+            g.renderTooltip(font,
+                Component.literal(hoveredPermDesc).withStyle(s -> s.withColor(0xAABBCC)),
+                tooltipX, tooltipY);
     }
 
     // ── TAB PAR RÔLE ─────────────────────────────────────────────────────
@@ -155,7 +178,12 @@ public class IslandPermsScreen extends Screen {
                 label = label.substring(0, label.length() - 1);
             label += "…";
         }
-        g.drawString(font, label, px, cy + (ROW_H - 8) / 2, WHITE, false);
+        boolean hovLabel = inside(mx, my, cx + (leftCol ? 0 : 1), cy, arrLX - cx - (leftCol ? 0 : 1), ROW_H);
+        g.drawString(font, label, px, cy + (ROW_H - 8) / 2, hovLabel ? GOLD : WHITE, false);
+        if (hovLabel) {
+            IslandPerm perm = IslandPerm.fromId(e.id());
+            if (perm != null) { hoveredPermDesc = perm.description; tooltipX = mx; tooltipY = my; }
+        }
         int pillY      = cy + (ROW_H - 14) / 2;
 
         // Pill background
