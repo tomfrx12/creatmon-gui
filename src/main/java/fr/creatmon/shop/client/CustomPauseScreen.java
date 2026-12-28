@@ -105,7 +105,7 @@ public class CustomPauseScreen extends Screen {
             }
         }
         if (inside(mx, my, bx, row2, BTN_W, BTN_H)) { click(); openOptions(); return true; }
-        if (inside(mx, my, bx, row3, BTN_W, BTN_H)) { click(); minecraft.disconnect(); return true; }
+        if (inside(mx, my, bx, row3, BTN_W, BTN_H)) { click(); minecraft.stop(); return true; }
         return super.mouseClicked(mx, my, btn);
     }
 
