@@ -30,7 +30,7 @@ public class IslandScreen extends Screen {
 
     private static final int[]    COLORS = { 0xFF44FF88, 0xFF44DDFF, 0xFFFFDD44 };
     private static final String[] LABELS = { "ALLER SUR MON ÎLE", "AMÉLIORATIONS", "PERMISSIONS DES JOUEURS" };
-    private static final String[] CMDS   = { "is go",             "is upgrade",   "is joueurs"              };
+    private static final String[] CMDS   = { "is go",             "is upgrade",   "is perms"                };
 
     public IslandScreen() {
         super(Component.literal("Menu de l'Île"));
