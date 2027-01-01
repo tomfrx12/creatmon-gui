@@ -45,8 +45,8 @@ public class GradeEvents {
 
         PlayerTeam helper = sc.getPlayerTeam(TEAM_HELPER);
         if (helper == null) helper = sc.addPlayerTeam(TEAM_HELPER);
-        helper.setPlayerPrefix(Component.literal("[Helper] ").withStyle(s -> s.withColor(ChatFormatting.AQUA)));
-        helper.setColor(ChatFormatting.AQUA);
+        helper.setPlayerPrefix(Component.literal("[Helper] ").withStyle(s -> s.withColor(ChatFormatting.YELLOW)));
+        helper.setColor(ChatFormatting.YELLOW);
 
         // Joueurs sans grade : aucun préfixe ni couleur, l'équipe ne sert qu'au tri du tab
         PlayerTeam joueur = sc.getPlayerTeam(TEAM_PLAYER);
@@ -68,7 +68,7 @@ public class GradeEvents {
         if (TEAM_ADMIN.equals(teamName) || hardAdmin) {
             senderName = Component.literal("[Admin] " + name).withStyle(ChatFormatting.RED);
         } else if (TEAM_HELPER.equals(teamName)) {
-            senderName = Component.literal("[Helper] " + name).withStyle(ChatFormatting.AQUA);
+            senderName = Component.literal("[Helper] " + name).withStyle(ChatFormatting.YELLOW);
         } else {
             senderName = Component.literal(name).withStyle(ChatFormatting.WHITE);
         }
