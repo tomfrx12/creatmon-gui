@@ -48,7 +48,8 @@ public class AdminEvents {
             || key.startsWith("island_upgrade_")
             || key.startsWith("island")
             || key.equals("cinet_balance")
-            || key.equals("caught_pokemon");
+            || key.equals("caught_pokemon")
+            || key.equals("starterItemsGiven"); // posé par KubeJS (items de départ au premier login)
     }
 
     // ── Commandes /admin ──────────────────────────────────────────────
