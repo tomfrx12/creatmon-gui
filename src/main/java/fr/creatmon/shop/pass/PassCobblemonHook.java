@@ -22,12 +22,22 @@ public class PassCobblemonHook {
                 Pokemon p = event.getPokemon();
                 boolean legendary = p.isLegendary() || p.isMythical() || p.isUltraBeast();
                 PassXp.onCapture(player, p.getSpecies().getCatchRate(), legendary, p.getLevel(), p.getShiny());
-                int caught = player.getPersistentData().getInt("caught_pokemon") + 1;
-                player.getPersistentData().putInt("caught_pokemon", caught);
-                BalanceUtils.sendSync(player);
+                addCaught(player);
             }
             return kotlin.Unit.INSTANCE;
         });
+        // Le starter ne déclenche pas POKEMON_CAPTURED : on le compte à part (sans XP de pass)
+        CobblemonEvents.STARTER_CHOSEN.subscribe(Priority.LOWEST, event -> {
+            if (!event.isCanceled()) addCaught(event.getPlayer());
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+
+    /** +1 au compteur de Pokémon du joueur et mise à jour de son HUD. */
+    private static void addCaught(ServerPlayer player) {
+        int caught = player.getPersistentData().getInt("caught_pokemon") + 1;
+        player.getPersistentData().putInt("caught_pokemon", caught);
+        BalanceUtils.sendSync(player);
     }
 
     /** Toutes les espèces implémentées avec leur rareté et leur XP de base de capture. */
