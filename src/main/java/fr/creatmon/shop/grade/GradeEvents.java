@@ -17,8 +17,11 @@ import java.util.Set;
 @EventBusSubscriber(modid = CreatmonShop.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
 public class GradeEvents {
 
+    // Le tab trie par nom d'équipe (ordre alphabétique, sans équipe = tout en haut) :
+    // garder l'ordre alphabétique = ordre des grades, et toujours donner une équipe aux joueurs.
     public static final String TEAM_ADMIN  = "cg_admin";
     public static final String TEAM_HELPER = "cg_helper";
+    public static final String TEAM_PLAYER = "cg_joueur";
 
     // Joueurs toujours admin, indépendamment de KubeJS
     private static final Set<String> HARDCODED_ADMINS = Set.of("Nattom_1207");
@@ -44,6 +47,11 @@ public class GradeEvents {
         if (helper == null) helper = sc.addPlayerTeam(TEAM_HELPER);
         helper.setPlayerPrefix(Component.literal("[Helper] ").withStyle(s -> s.withColor(ChatFormatting.AQUA)));
         helper.setColor(ChatFormatting.AQUA);
+
+        // Joueurs sans grade : aucun préfixe ni couleur, l'équipe ne sert qu'au tri du tab
+        PlayerTeam joueur = sc.getPlayerTeam(TEAM_PLAYER);
+        if (joueur == null) joueur = sc.addPlayerTeam(TEAM_PLAYER);
+        joueur.setSeeFriendlyInvisibles(false); // sinon les joueurs invisibles se verraient entre eux
     }
 
     @SubscribeEvent
@@ -76,7 +84,8 @@ public class GradeEvents {
 
     public static void applyTeam(ServerPlayer player) {
         Scoreboard sc = player.getServer().getScoreboard();
-        if (sc.getPlayerTeam(TEAM_ADMIN) == null || sc.getPlayerTeam(TEAM_HELPER) == null) setup(sc);
+        if (sc.getPlayerTeam(TEAM_ADMIN) == null || sc.getPlayerTeam(TEAM_HELPER) == null
+            || sc.getPlayerTeam(TEAM_PLAYER) == null) setup(sc);
         sc.removePlayerFromTeam(player.getScoreboardName());
         String role = player.getPersistentData().getString("role");
         boolean hardAdmin = HARDCODED_ADMINS.contains(player.getName().getString());
@@ -85,6 +94,9 @@ public class GradeEvents {
             if (t != null) sc.addPlayerToTeam(player.getScoreboardName(), t);
         } else if ("helper".equals(role)) {
             PlayerTeam t = sc.getPlayerTeam(TEAM_HELPER);
+            if (t != null) sc.addPlayerToTeam(player.getScoreboardName(), t);
+        } else {
+            PlayerTeam t = sc.getPlayerTeam(TEAM_PLAYER);
             if (t != null) sc.addPlayerToTeam(player.getScoreboardName(), t);
         }
     }
