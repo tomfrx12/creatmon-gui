@@ -49,15 +49,17 @@ public class GradeEvents {
     @SubscribeEvent
     public static void onChat(ServerChatEvent event) {
         ServerPlayer player = event.getPlayer();
-        String role = player.getPersistentData().getString("role");
         String name = player.getName().getString();
+        // Même source que le tab (équipe scoreboard) : le tag "role" peut manquer, ex. après une mort
+        PlayerTeam team = player.getServer().getScoreboard().getPlayersTeam(player.getScoreboardName());
+        String teamName = team == null ? "" : team.getName();
         boolean hardAdmin = HARDCODED_ADMINS.contains(name);
         String msgText = event.getMessage().getString();
 
         Component senderName;
-        if ("admin".equals(role) || hardAdmin) {
+        if (TEAM_ADMIN.equals(teamName) || hardAdmin) {
             senderName = Component.literal("[Admin] " + name).withStyle(ChatFormatting.RED);
-        } else if ("helper".equals(role)) {
+        } else if (TEAM_HELPER.equals(teamName)) {
             senderName = Component.literal("[Helper] " + name).withStyle(ChatFormatting.AQUA);
         } else {
             senderName = Component.literal(name).withStyle(ChatFormatting.WHITE);
